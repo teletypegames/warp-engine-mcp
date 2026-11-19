@@ -1,0 +1,22 @@
+// Package catalog makes the MCP tools of WECP, the WarpEngine Catalog
+// Protocol: the read side of the WarpEngine API that stores and the site use.
+// They need no token.
+//
+// [Tools] returns them, every name starting with [Prefix]:
+//
+//   - catalog_service: GET /api/service as is.
+//   - catalog_search: GET /api/software, one page (page 1 and [DefaultPerPage]
+//     titles when the call does not say). By default each title is shortened
+//     to a [SummaryEntry]: a model reads twenty of those where it would read
+//     two full entries. detail "full" gives the entries as the server sent them.
+//   - catalog_software: the full entry of one title by name, found by [Find].
+//   - catalog_facets, catalog_vocabulary, catalog_highlighted, catalog_platforms,
+//     catalog_builds: the matching endpoints as is.
+//   - catalog_download: GET /api/download?path= into a local file, through
+//     [engine.Client.Download]. The server counts it as a download.
+//
+// Query arguments keep the WECP spelling: snake_case (per_page, owner_id).
+//
+// The types here ([Catalog], [Entry], [Software], [Release], [Asset]) type only
+// the fields a summary needs; the WECP page on the wiki is the whole contract.
+package catalog

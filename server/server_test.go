@@ -1,0 +1,214 @@
+package server
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+const page = `{"api":2,"page":%d,"perPage":1,"total":2,"totalPages":2,"nextPage":%s,"softwares":[%s]}`
+
+const entry = `{"software":{"id":%d,"name":%q,"title":"T","platform":"c64","status":"released","category":null},
+ "releases":[{"id":1,"version":"1.0.0","channel":"stable","assets":[{"kind":"cartridge","path":"/file/x/1.0.0/x.prg"}]}],
+ "latestRelease":{"id":1,"version":"1.0.0","channel":"stable","assets":[{"kind":"cartridge","path":"/file/x/1.0.0/x.prg"}]},
+ "webPlayableRelease":null,"totalDownloads":3}`
+
+func fakeEngine(t *testing.T, admin bool) *httptest.Server {
+	t.Helper()
+	spec, err := os.ReadFile(filepath.Join("..", "admin", "testdata", "openapi.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/api/service", func(w http.ResponseWriter, r *http.Request) {
+		adminBlock := "null"
+		if admin {
+			adminBlock = `{"version":1,"url":"https://inner.invalid/api/admin/v1","openapiUrl":"https://inner.invalid/api/admin/v1/openapi.json","mcpUrl":null,"schemes":["bearer"]}`
+		}
+		fmt.Fprintf(w, `{"engine":"warp_engine","version":"9.9.9","api":{"version":2,"catalog":{"pageSize":48,"maxPageSize":200}},"admin":%s}`, adminBlock)
+	})
+	mux.HandleFunc("/api/software", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("page") == "2" {
+			fmt.Fprintf(w, page, 2, "null", fmt.Sprintf(entry, 2, "wanted"))
+			return
+		}
+		fmt.Fprintf(w, page, 1, "2", fmt.Sprintf(entry, 1, "wanted-not"))
+	})
+	mux.HandleFunc("/api/download", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Disposition", `attachment; filename="x.prg"`)
+		io.WriteString(w, "PRG:"+r.URL.Query().Get("path"))
+	})
+	mux.HandleFunc("/api/admin/v1/openapi.json", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") == "" {
+			w.WriteHeader(401)
+			return
+		}
+		w.Write(spec)
+	})
+	mux.HandleFunc("/api/admin/v1/me", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer read-token" {
+			w.WriteHeader(401)
+			io.WriteString(w, `{"error":"unauthorized"}`)
+			return
+		}
+		io.WriteString(w, `{"data":{"label":"ci","scopes":["admin:read"],"resources":[],"readOnly":false}}`)
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func connect(t *testing.T, s *Server) *mcp.ClientSession {
+	t.Helper()
+	ct, st := mcp.NewInMemoryTransports()
+	ctx := context.Background()
+	if _, err := s.MCP.Connect(ctx, st, nil); err != nil {
+		t.Fatal(err)
+	}
+	cs, err := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil).Connect(ctx, ct, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { cs.Close() })
+	return cs
+}
+
+func toolNames(t *testing.T, cs *mcp.ClientSession) map[string]bool {
+	t.Helper()
+	res, err := cs.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := map[string]bool{}
+	for _, tool := range res.Tools {
+		names[tool.Name] = true
+	}
+	return names
+}
+
+func text(t *testing.T, cs *mcp.ClientSession, name string, args map[string]any) (string, bool) {
+	t.Helper()
+	res, err := cs.CallTool(context.Background(), &mcp.CallToolParams{Name: name, Arguments: args})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res.Content[0].(*mcp.TextContent).Text, res.IsError
+}
+
+func TestCatalogOnlyWithoutToken(t *testing.T) {
+	srv := fakeEngine(t, true)
+	s, err := New(context.Background(), Config{URL: srv.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := toolNames(t, connect(t, s))
+	if !names["catalog_search"] || names["software_list"] {
+		t.Errorf("tools: %v", names)
+	}
+}
+
+func TestAdminToolsFollowScopes(t *testing.T) {
+	srv := fakeEngine(t, true)
+	s, err := New(context.Background(), Config{URL: srv.URL, Token: "read-token"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Admin == nil || !strings.HasPrefix(s.Admin.Base, srv.URL) {
+		t.Fatalf("admin not loaded on the configured host: %+v", s.Admin)
+	}
+	names := toolNames(t, connect(t, s))
+	if !names["software_list"] || !names["admin_whoami"] || names["software_create"] {
+		t.Errorf("read token tools: %v", names)
+	}
+
+	s, err = New(context.Background(), Config{URL: srv.URL, Token: "read-token", NoAdmin: true})
+	if err != nil || s.Admin != nil {
+		t.Errorf("NoAdmin still loaded the Admin API: %v", err)
+	}
+}
+
+func TestBadTokenKeepsCatalog(t *testing.T) {
+	srv := fakeEngine(t, true)
+	s, err := New(context.Background(), Config{URL: srv.URL, Token: "wrong"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Admin != nil || len(s.Tools) == 0 {
+		t.Errorf("admin %v, tools %d", s.Admin, len(s.Tools))
+	}
+}
+
+func TestNotAnEngine(t *testing.T) {
+	srv := httptest.NewServer(http.NotFoundHandler())
+	defer srv.Close()
+	if _, err := New(context.Background(), Config{URL: srv.URL}); err == nil {
+		t.Error("a 404 server was taken for an engine")
+	}
+}
+
+func TestCatalogTools(t *testing.T) {
+	srv := fakeEngine(t, false)
+	s, err := New(context.Background(), Config{URL: srv.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cs := connect(t, s)
+
+	out, isErr := text(t, cs, "catalog_search", map[string]any{"platform": "c64"})
+	if isErr || !strings.Contains(out, `"latestVersion": "1.0.0"`) || strings.Contains(out, `"assets"`) {
+		t.Errorf("summary: %s", out)
+	}
+
+	out, isErr = text(t, cs, "catalog_software", map[string]any{"name": "wanted"})
+	var e struct {
+		Software struct{ ID int } `json:"software"`
+	}
+	if isErr || json.Unmarshal([]byte(out), &e) != nil || e.Software.ID != 2 {
+		t.Errorf("find across pages: %s", out)
+	}
+	if out, isErr = text(t, cs, "catalog_software", map[string]any{"name": "nope"}); !isErr {
+		t.Errorf("missing title: %s", out)
+	}
+
+	dir := t.TempDir()
+	out, isErr = text(t, cs, "catalog_download", map[string]any{"path": "/file/x/1.0.0/x.prg", "dest": dir})
+	got, _ := os.ReadFile(filepath.Join(dir, "x.prg"))
+	if isErr || string(got) != "PRG:/file/x/1.0.0/x.prg" {
+		t.Errorf("download: %s, file %q", out, got)
+	}
+	if out, isErr = text(t, cs, "catalog_download", map[string]any{"path": "/file/x/1.0.0/x.prg", "dest": dir}); !isErr || !strings.Contains(out, "overwrite") {
+		t.Errorf("second download overwrote: %s", out)
+	}
+}
+
+func TestBinaryOverStdio(t *testing.T) {
+	if testing.Short() {
+		t.Skip("builds the binary")
+	}
+	srv := fakeEngine(t, false)
+	bin := filepath.Join(t.TempDir(), "warp-engine-mcp")
+	if out, err := exec.Command("go", "build", "-o", bin, "..").CombinedOutput(); err != nil {
+		t.Fatalf("build: %v\n%s", err, out)
+	}
+	cmd := exec.Command(bin)
+	cmd.Env = append(os.Environ(), "WARP_ENGINE_URL="+srv.URL, "WARP_ENGINE_TOKEN=")
+	cs, err := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil).
+		Connect(context.Background(), &mcp.CommandTransport{Command: cmd}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cs.Close()
+	if !toolNames(t, cs)["catalog_vocabulary"] {
+		t.Error("catalog_vocabulary missing over stdio")
+	}
+}

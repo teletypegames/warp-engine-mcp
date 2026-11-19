@@ -1,0 +1,79 @@
+# The ebitengine-ttg image has Go, jq, curl, doc2go and revive (services/teletypegames
+# ci/ebitengine-ttg.Dockerfile); a moving tag, so always pulled.
+steps:
+  - name: test
+    image: git.teletypegames.org/build/ebitengine-ttg:latest
+    pull: true
+    commands:
+      - go version
+      - go build ./...
+      - go vet ./...
+      - test -z "$(gofmt -l .)"
+      - go test ./...
+
+  # Every exported identifier has a doc comment and every package a package comment (revive.toml).
+  - name: doc-coverage
+    image: git.teletypegames.org/build/ebitengine-ttg:latest
+    pull: true
+    commands:
+      - revive -config revive.toml -set_exit_status ./...
+      - echo "==> every exported identifier documented"
+
+  # vX.Y.Z tag: static binaries for six targets plus SHA256SUMS as a Gitea release,
+  # which install.sh and install.ps1 download.
+  - name: release
+    image: git.teletypegames.org/build/ebitengine-ttg:latest
+    pull: true
+    depends_on: [test, doc-coverage]
+    environment:
+      GITEA_TOKEN:
+        from_secret: gitea_token
+      CGO_ENABLED: "0"
+    commands:
+      - mkdir -p dist
+      - |
+        for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
+          os=$${target%/*}; arch=$${target#*/}; ext=""
+          [ "$$os" = windows ] && ext=.exe
+          GOOS=$$os GOARCH=$$arch go build -trimpath -ldflags "-s -w -X main.version=$CI_COMMIT_TAG" -o "dist/warp-engine-mcp-$$os-$$arch$$ext" .
+        done
+      - cd dist && sha256sum warp-engine-mcp-* > SHA256SUMS && cat SHA256SUMS && cd ..
+      - |
+        API="https://git.teletypegames.org/api/v1/repos/$CI_REPO"
+        AUTH="Authorization: token $(printf '%s' "$GITEA_TOKEN" | tr -d '[:space:]')"
+        BODY=$(jq -n --arg t "$CI_COMMIT_TAG" '{tag_name: $$t, name: $$t, body: ("warp-engine-mcp " + $$t + "\n\nInstall: see README.md")}')
+        ID=$(curl --fail-with-body -sS -X POST -H "$$AUTH" -H "Content-Type: application/json" -d "$$BODY" "$$API/releases" | jq -r .id)
+        for f in dist/*; do
+          curl --fail-with-body -sS -o /dev/null -X POST -H "$$AUTH" -F "attachment=@$$f" "$$API/releases/$$ID/assets?name=$(basename "$$f")"
+          echo "==> $(basename "$$f")"
+        done
+    when:
+      - event: tag
+        ref: refs/tags/v*
+
+  # vX.Y.Z tag: the doc2go HTML as the Gitea generic package engines/warp-engine-mcp-godoc/<version>,
+  # which the wiki-fetcher unpacks under /godoc/warp-engine-mcp/ (services/wiki-pages, fetcher/README.md).
+  - name: publish-godoc
+    image: git.teletypegames.org/build/ebitengine-ttg:latest
+    pull: true
+    depends_on: [test, doc-coverage]
+    environment:
+      GITEA_TOKEN:
+        from_secret: gitea_token
+    commands:
+      - V="$${CI_COMMIT_TAG#v}"
+      # an annotated tag's CI_COMMIT_SHA is the tag object, not the commit
+      - doc2go -out doc -home git.teletypegames.org/engines/warp-engine-mcp -pkg-version "$CI_COMMIT_TAG" -rel-link-style directory ./...
+      - |
+        printf '{"gem":"warp-engine-mcp","version":"%s","commit":"%s","date":"%s","coverage":100}\n' "$$V" "$(git rev-parse HEAD)" "$(date -u +%F)" > doc/meta.json
+      - tar -czf godoc.tar.gz -C doc .
+      - |
+        curl --fail-with-body -sS -X PUT \
+          -H "Authorization: token $(printf '%s' "$GITEA_TOKEN" | tr -d '[:space:]')" \
+          -H "Content-Type: application/octet-stream" \
+          --upload-file godoc.tar.gz \
+          "https://git.teletypegames.org/api/packages/engines/generic/warp-engine-mcp-godoc/$$V/godoc.tar.gz"
+      - echo "==> warp-engine-mcp-godoc $$V uploaded"
+    when:
+      - event: tag
+        ref: refs/tags/v*

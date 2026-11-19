@@ -1,0 +1,5 @@
+.claude
+/dist/
+/doc/
+/warp-engine-mcp
+*.exe

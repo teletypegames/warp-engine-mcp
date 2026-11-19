@@ -1,0 +1,128 @@
+// Command warp-engine-mcp is an MCP server for a WarpEngine server. It runs
+// on the machine of the MCP client (Claude Code, Claude Desktop, VS Code, any
+// client that starts servers over stdio) and talks to one WarpEngine over
+// HTTPS: its public catalog (WECP, the WarpEngine Catalog Protocol) and, with
+// an admin token, its Admin API.
+//
+// # Install
+//
+// One line on macOS and Linux puts the binary in ~/.local/bin and, when the
+// claude command is there and WARP_ENGINE_URL is set, registers it with
+// Claude Code:
+//
+//	curl -fsSL https://git.teletypegames.org/engines/warp-engine-mcp/raw/branch/master/install.sh | WARP_ENGINE_URL=https://teletypegames.org sh
+//
+// On Windows, in PowerShell:
+//
+//	$env:WARP_ENGINE_URL="https://teletypegames.org"; irm https://git.teletypegames.org/engines/warp-engine-mcp/raw/branch/master/install.ps1 | iex
+//
+// The installers take these variables:
+//
+//   - WARP_ENGINE_URL: the server to register; without it nothing is registered.
+//   - WARP_ENGINE_TOKEN: an application token to register with it.
+//   - VERSION: a release tag such as v0.1.0; the latest release by default.
+//   - INSTALL_DIR: where the binary goes; ~/.local/bin (Windows:
+//     %LOCALAPPDATA%\Programs\warp-engine-mcp) by default.
+//   - MCP_NAME: the server name in Claude Code; warp-engine by default.
+//   - MCP_SCOPE: the Claude Code scope, user (default), project or local.
+//
+// The binaries are on the release page of the repository, built for Linux,
+// macOS and Windows on amd64 and arm64, with a SHA256SUMS file the
+// installers check. With Go at hand, the same program installs with:
+//
+//	go install git.teletypegames.org/engines/warp-engine-mcp@latest
+//
+// # Run
+//
+// The client starts the program and speaks MCP on its stdin and stdout; the
+// program logs to stderr. It is configured by environment variables, or the
+// flags of the same meaning:
+//
+//	WARP_ENGINE_URL         -url        the WarpEngine host, e.g. https://teletypegames.org (required)
+//	WARP_ENGINE_TOKEN       -token      an application token (optional)
+//	WARP_ENGINE_READ_ONLY   -read-only  offer only the Admin API's reads
+//	WARP_ENGINE_NO_ADMIN    -no-admin   leave the Admin API out
+//	                        -list       print the tools, then exit
+//	                        -v          log the startup
+//	                        -version    print the version, then exit
+//
+// Registered by hand in Claude Code:
+//
+//	claude mcp add warp-engine --scope user \
+//	  -e WARP_ENGINE_URL=https://teletypegames.org \
+//	  -e WARP_ENGINE_TOKEN=YOUR_TOKEN \
+//	  -- ~/.local/bin/warp-engine-mcp
+//
+// In any client that reads an mcpServers JSON file (Claude Desktop,
+// .mcp.json, Cursor):
+//
+//	{
+//	  "mcpServers": {
+//	    "warp-engine": {
+//	      "command": "/home/me/.local/bin/warp-engine-mcp",
+//	      "env": {
+//	        "WARP_ENGINE_URL": "https://teletypegames.org",
+//	        "WARP_ENGINE_TOKEN": "YOUR_TOKEN"
+//	      }
+//	    }
+//	  }
+//	}
+//
+// Check a setup without a client: warp-engine-mcp -list prints the tools
+// the server would offer with this URL and token, and why the Admin API is
+// left out if it is.
+//
+// # Tools
+//
+// The catalog tools need no token and are always there:
+//
+//	catalog_service       GET /api/service: engine version, page sizes, sign-in, Admin API address
+//	catalog_search        GET /api/software: one page of titles, filtered and sorted; a short summary or the full entries
+//	catalog_software      one title's whole entry by name: releases, assets and their paths, access
+//	catalog_facets        GET /api/software/facets: counts per status, platform and category
+//	catalog_vocabulary    GET /api/software/vocabulary: the status and category keys
+//	catalog_highlighted   GET /api/software/highlighted: the featured title
+//	catalog_platforms     GET /api/builds: platform labels and the asset kinds each expects
+//	catalog_builds        GET /api/softwares/:name/builds: which asset kinds a title's releases miss
+//	catalog_download      GET /api/download: save a release asset to a local file
+//
+// The Admin API tools are not written into this program: at startup it reads
+// the server's own OpenAPI document (the openapiUrl of /api/service) and
+// makes one tool of each operation, named by its operationId, the same names
+// the engine's built-in MCP endpoint uses: software_list, release_create,
+// pipeline_trigger, application_token_rotate and the rest. A newer engine
+// brings its new operations without a new release of this program.
+//
+// A tool's arguments are the operation's path parameters, query parameters
+// and body fields in one object; the program puts each where it belongs. A
+// body field given as null is sent as null, which clears it. The two upload
+// operations (file_upload, software_image_upload) take a local file path in
+// their file field and send the file as multipart form data; the engine's
+// own MCP endpoint cannot offer these.
+//
+// The Admin API is left out, and the reason logged, when the server has it
+// off, when there is no token, or when the token is refused. Otherwise
+// admin_whoami tells the token's scopes and only the operations those scopes
+// allow become tools: a token with admin:read alone gets the reads. With
+// WARP_ENGINE_READ_ONLY the writes are left out whatever the token may do.
+//
+// # Tokens
+//
+// The token is a WarpEngine application token, made in the engine's admin
+// (Application tokens) or with application_token_create. The catalog needs
+// none; with one, a gated title tells whether its owner may download it. The
+// Admin API needs a token holding an admin scope: admin:read for the reads,
+// admin:write for changes, admin:tokens for the token operations.
+//
+// The token goes only to the configured host. The addresses /api/service
+// hands out are moved onto that host, and a download that redirects to a
+// storage host goes there without the Authorization header.
+//
+// # Packages
+//
+//   - [git.teletypegames.org/engines/warp-engine-mcp/engine]: the HTTP client of one WarpEngine server.
+//   - [git.teletypegames.org/engines/warp-engine-mcp/catalog]: the WECP tools.
+//   - [git.teletypegames.org/engines/warp-engine-mcp/admin]: the Admin API tools, made from its OpenAPI document.
+//   - [git.teletypegames.org/engines/warp-engine-mcp/mcptool]: the tool type and the helpers they share.
+//   - [git.teletypegames.org/engines/warp-engine-mcp/server]: puts the tools of one server into an MCP server.
+package main
