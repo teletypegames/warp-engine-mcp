@@ -27,6 +27,9 @@ type Config struct {
 	ReadOnly bool
 	// NoAdmin leaves the Admin API out even when the token could use it.
 	NoAdmin bool
+	// AllowTokens offers the application token operations too (see
+	// [admin.Options.AllowTokens]).
+	AllowTokens bool
 	// Version is this program's version, reported to the client.
 	Version string
 	// Logger gets the startup report; nil discards it.
@@ -81,7 +84,7 @@ func New(ctx context.Context, cfg Config) (*Server, error) {
 		case err != nil:
 			log.Warn("admin API: left out", "error", err)
 		default:
-			tools, err := admin.Tools(c, api.Spec, api.Base, api.Options(cfg.ReadOnly))
+			tools, err := admin.Tools(c, api.Spec, api.Base, api.Options(cfg.ReadOnly, cfg.AllowTokens))
 			if err != nil {
 				log.Warn("admin API: left out", "error", err)
 				break

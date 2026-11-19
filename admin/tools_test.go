@@ -46,9 +46,18 @@ func call(t *testing.T, tool mcptool.Tool, args string) (*mcp.CallToolResult, st
 	return res, res.Content[0].(*mcp.TextContent).Text
 }
 
+func mustTools(t *testing.T, c *engine.Client, spec *Spec, opt Options) []mcptool.Tool {
+	t.Helper()
+	tools, err := Tools(c, spec, "http://x", opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return tools
+}
+
 func TestToolsCoverEveryOperation(t *testing.T) {
 	spec := loadSpec(t)
-	tools, err := Tools(&engine.Client{BaseURL: "http://x"}, spec, "http://x/api/admin/v1", Options{})
+	tools, err := Tools(&engine.Client{BaseURL: "http://x"}, spec, "http://x/api/admin/v1", Options{AllowTokens: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,6 +106,15 @@ func TestOptionsFilterByScope(t *testing.T) {
 		if _, ok := m[not]; ok {
 			t.Errorf("%s offered to a read token", not)
 		}
+	}
+
+	m = byName(mustTools(t, c, spec, Options{}))
+	if _, ok := m["application_token_create"]; ok {
+		t.Error("token operations offered without AllowTokens")
+	}
+	m = byName(mustTools(t, c, spec, Options{AllowTokens: true}))
+	if _, ok := m["application_token_rotate"]; !ok {
+		t.Error("AllowTokens left out application_token_rotate")
 	}
 
 	ro, _ := Tools(c, spec, "http://x", Options{ReadOnly: true})

@@ -7,7 +7,7 @@
 //
 //	svc, _ := c.Service(ctx)
 //	api, err := admin.Load(ctx, c, svc)  // ErrOff, ErrNoToken or a refused token
-//	tools, err := admin.Tools(c, api.Spec, api.Base, api.Options(false))
+//	tools, err := admin.Tools(c, api.Spec, api.Base, api.Options(false, false))
 //
 // # The tools
 //
@@ -32,5 +32,8 @@
 //
 // [Options.Scopes] leaves out the operations whose x-required-scope the
 // token lacks; one without a scope (admin_whoami) is open to any admin token.
-// [Options.ReadOnly] leaves out everything but GET.
+// [Options.ReadOnly] leaves out everything but GET. The token operations
+// (scope admin:tokens) are left out unless [Options.AllowTokens] is set, as
+// the engine's own MCP endpoint does: a token they create or rotate would
+// land in the model's context.
 package admin

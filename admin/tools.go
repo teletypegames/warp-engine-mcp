@@ -23,6 +23,9 @@ import (
 // WhoAmI is the operationId of the Admin API call that describes the token.
 const WhoAmI = "admin_whoami"
 
+// TokensScope is the scope of the operations that manage application tokens.
+const TokensScope = "admin:tokens"
+
 // maxRefDepth bounds how deep [resolve] follows $ref chains.
 const maxRefDepth = 8
 
@@ -33,11 +36,18 @@ type Options struct {
 	Scopes []string
 	// ReadOnly leaves out everything but GET.
 	ReadOnly bool
+	// AllowTokens offers the operations that need [TokensScope]. They are
+	// left out by default: creating or rotating a token puts a fresh plain
+	// token into the model's context, its transcript and its logs.
+	AllowTokens bool
 }
 
 // Allows reports whether op passes the options.
 func (o Options) Allows(op *Operation) bool {
 	if o.ReadOnly && !op.Read() {
+		return false
+	}
+	if !o.AllowTokens && op.RequiredScope == TokensScope {
 		return false
 	}
 	if o.Scopes == nil || op.RequiredScope == "" {

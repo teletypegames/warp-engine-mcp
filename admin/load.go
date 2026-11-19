@@ -78,9 +78,9 @@ func Load(ctx context.Context, c *engine.Client, svc *engine.Service) (*API, err
 }
 
 // Options returns the [Options] that offer what the token may run, adding
-// readOnly.
-func (a *API) Options(readOnly bool) Options {
-	opt := Options{ReadOnly: readOnly}
+// readOnly and allowTokens.
+func (a *API) Options(readOnly, allowTokens bool) Options {
+	opt := Options{ReadOnly: readOnly, AllowTokens: allowTokens}
 	if a.Principal != nil {
 		opt.Scopes = a.Principal.Scopes
 		if opt.Scopes == nil {

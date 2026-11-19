@@ -30,6 +30,7 @@ func run(argv []string, stdout, stderr io.Writer) int {
 	tokenFlag := fs.String("token", "", "application token (prefer env WARP_ENGINE_TOKEN)")
 	readOnly := fs.Bool("read-only", envBool("WARP_ENGINE_READ_ONLY"), "offer only the Admin API's reads (env WARP_ENGINE_READ_ONLY)")
 	noAdmin := fs.Bool("no-admin", envBool("WARP_ENGINE_NO_ADMIN"), "leave the Admin API out (env WARP_ENGINE_NO_ADMIN)")
+	allowTokens := fs.Bool("allow-tokens", envBool("WARP_ENGINE_ALLOW_TOKENS"), "offer the application token operations too (env WARP_ENGINE_ALLOW_TOKENS)")
 	list := fs.Bool("list", false, "print the tools this server would offer, then exit")
 	showVersion := fs.Bool("version", false, "print the version, then exit")
 	verbose := fs.Bool("v", false, "log the startup to stderr")
@@ -67,7 +68,7 @@ func run(argv []string, stdout, stderr io.Writer) int {
 
 	startCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	srv, err := server.New(startCtx, server.Config{
-		URL: *urlFlag, Token: token, ReadOnly: *readOnly, NoAdmin: *noAdmin, Version: version, Logger: logger,
+		URL: *urlFlag, Token: token, ReadOnly: *readOnly, NoAdmin: *noAdmin, AllowTokens: *allowTokens, Version: version, Logger: logger,
 	})
 	cancel()
 	if err != nil {

@@ -38,13 +38,14 @@
 // program logs to stderr. It is configured by environment variables, or the
 // flags of the same meaning:
 //
-//	WARP_ENGINE_URL         -url        the WarpEngine host, e.g. https://teletypegames.org (required)
-//	WARP_ENGINE_TOKEN       -token      an application token (optional)
-//	WARP_ENGINE_READ_ONLY   -read-only  offer only the Admin API's reads
-//	WARP_ENGINE_NO_ADMIN    -no-admin   leave the Admin API out
-//	                        -list       print the tools, then exit
-//	                        -v          log the startup
-//	                        -version    print the version, then exit
+//	WARP_ENGINE_URL           -url           the WarpEngine host, e.g. https://teletypegames.org (required)
+//	WARP_ENGINE_TOKEN         -token         an application token (optional)
+//	WARP_ENGINE_READ_ONLY     -read-only     offer only the Admin API's reads
+//	WARP_ENGINE_NO_ADMIN      -no-admin      leave the Admin API out
+//	WARP_ENGINE_ALLOW_TOKENS  -allow-tokens  offer the application token operations too
+//	                          -list          print the tools, then exit
+//	                          -v             log the startup
+//	                          -version       print the version, then exit
 //
 // Registered by hand in Claude Code:
 //
@@ -90,7 +91,7 @@
 // the server's own OpenAPI document (the openapiUrl of /api/service) and
 // makes one tool of each operation, named by its operationId, the same names
 // the engine's built-in MCP endpoint uses: software_list, release_create,
-// pipeline_trigger, application_token_rotate and the rest. A newer engine
+// pipeline_trigger, download_summary and the rest. A newer engine
 // brings its new operations without a new release of this program.
 //
 // A tool's arguments are the operation's path parameters, query parameters
@@ -105,6 +106,10 @@
 // admin_whoami tells the token's scopes and only the operations those scopes
 // allow become tools: a token with admin:read alone gets the reads. With
 // WARP_ENGINE_READ_ONLY the writes are left out whatever the token may do.
+// The application token operations (scope admin:tokens) are left out unless
+// WARP_ENGINE_ALLOW_TOKENS is set, as on the engine's own MCP endpoint: a
+// token they create or rotate would land in the model's context, its
+// transcript and its logs.
 //
 // # Tokens
 //
