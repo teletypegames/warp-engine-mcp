@@ -14,9 +14,10 @@ import (
 // maxPageSize.
 const findPageSize = 200
 
-// Catalog is one page of GET /api/software (WECP api 2).
+// Catalog is one page of GET /api/software (WECP api 6; an older engine's
+// page is read through [Normalize]).
 type Catalog struct {
-	// API is the envelope version, 2.
+	// API is the envelope version, 6 from WarpEngine 6.0 on.
 	API int `json:"api"`
 	// Page is this page, from 1.
 	Page int `json:"page"`
@@ -84,7 +85,8 @@ type Release struct {
 
 // Asset is one file of a [Release].
 type Asset struct {
-	// Kind is the asset kind: html, cartridge, win_x64, source, …
+	// Kind is the asset kind: html, package, win_x64, source, … ([KindPackage]
+	// was cartridge before WECP api 6).
 	Kind string `json:"kind"`
 	// Path is the server path to hand to /api/download.
 	Path string `json:"path"`
@@ -143,7 +145,7 @@ func (c Catalog) Summary() Summary {
 }
 
 // Find returns the whole WECP entry of the title called name, as the server
-// sent it. It searches the catalog for name and follows the pages until the
+// sent it but brought to WECP api 6 by [Normalize]. It searches the catalog for name and follows the pages until the
 // entry whose software.name is exactly name; channel is "" or "beta".
 func Find(ctx context.Context, c *engine.Client, name, channel string) (json.RawMessage, error) {
 	for page := 1; ; {
@@ -152,6 +154,7 @@ func Find(ctx context.Context, c *engine.Client, name, channel string) (json.Raw
 			q.Set("channel", channel)
 		}
 		var raw struct {
+			API       int               `json:"api"`
 			NextPage  *int              `json:"nextPage"`
 			Softwares []json.RawMessage `json:"softwares"`
 		}
@@ -165,7 +168,7 @@ func Find(ctx context.Context, c *engine.Client, name, channel string) (json.Raw
 				} `json:"software"`
 			}
 			if json.Unmarshal(e, &probe) == nil && probe.Software.Name == name {
-				return e, nil
+				return Normalize(e, raw.API), nil
 			}
 		}
 		if raw.NextPage == nil || *raw.NextPage <= page {

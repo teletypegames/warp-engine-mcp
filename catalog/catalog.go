@@ -54,7 +54,7 @@ func Tools(c *engine.Client) []mcptool.Tool {
 			Def: &mcp.Tool{
 				Name:        Prefix + "service",
 				Title:       "Server descriptor",
-				Description: "GET /api/service: the engine version, catalog page sizes, sign-in, where the Admin API and the shelves are.",
+				Description: "GET /api/service: the engine version, catalog page sizes, sign-in, where the Admin API and the directories are.",
 				InputSchema: mcptool.Schema(obj{}),
 				Annotations: mcptool.Hints(true, false, true),
 			},
@@ -183,7 +183,7 @@ func get(ctx context.Context, c *engine.Client, path string, q url.Values) (*mcp
 	if err != nil {
 		return nil, err
 	}
-	return mcptool.RawJSON(res.Body), nil
+	return mcptool.RawJSON(Normalize(res.Body, 0)), nil
 }
 
 func filters(a mcptool.Args) (url.Values, error) {
@@ -227,11 +227,12 @@ func searchTool(ctx context.Context, c *engine.Client, a mcptool.Args) (*mcp.Cal
 	if err != nil {
 		return nil, err
 	}
+	body := Normalize(res.Body, 0)
 	if detail == "full" {
-		return mcptool.RawJSON(res.Body), nil
+		return mcptool.RawJSON(body), nil
 	}
 	var cat Catalog
-	if err := json.Unmarshal(res.Body, &cat); err != nil {
+	if err := json.Unmarshal(body, &cat); err != nil {
 		return nil, fmt.Errorf("/api/software: %w", err)
 	}
 	return mcptool.JSON(cat.Summary()), nil

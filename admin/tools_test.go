@@ -57,7 +57,7 @@ func mustTools(t *testing.T, c *engine.Client, spec *Spec, opt Options) []mcptoo
 
 func TestToolsCoverEveryOperation(t *testing.T) {
 	spec := loadSpec(t)
-	tools, err := Tools(&engine.Client{BaseURL: "http://x"}, spec, "http://x/api/admin/v1", Options{AllowTokens: true})
+	tools, err := Tools(&engine.Client{BaseURL: "http://x"}, spec, "http://x/api/admin/v2", Options{AllowTokens: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -149,14 +149,14 @@ func fake(t *testing.T, status int, answer string) (*engine.Client, *seen) {
 
 func TestCallSplitsPathQueryAndBody(t *testing.T) {
 	c, s := fake(t, 200, `{"data":{"id":27}}`)
-	tools, _ := Tools(c, loadSpec(t), c.BaseURL+"/api/admin/v1", Options{})
+	tools, _ := Tools(c, loadSpec(t), c.BaseURL+"/api/admin/v2", Options{})
 	m := byName(tools)
 
 	res, text := call(t, m["software_update"], `{"id":27,"title":"New","category":null}`)
 	if res.IsError {
 		t.Fatal(text)
 	}
-	if s.method != "PATCH" || s.path != "/api/admin/v1/softwares/27" || s.auth != "Bearer tok" {
+	if s.method != "PATCH" || s.path != "/api/admin/v2/softwares/27" || s.auth != "Bearer tok" {
 		t.Errorf("sent %s %s auth %q", s.method, s.path, s.auth)
 	}
 	var body map[string]any
@@ -168,7 +168,7 @@ func TestCallSplitsPathQueryAndBody(t *testing.T) {
 	}
 
 	call(t, m["software_list"], `{"platform":"c64","page":2,"highlighted":true}`)
-	if s.method != "GET" || s.path != "/api/admin/v1/softwares" || s.query != "highlighted=true&page=2&platform=c64" || len(s.body) != 0 {
+	if s.method != "GET" || s.path != "/api/admin/v2/softwares" || s.query != "highlighted=true&page=2&platform=c64" || len(s.body) != 0 {
 		t.Errorf("list sent %s %s ? %s body %q", s.method, s.path, s.query, s.body)
 	}
 }
@@ -229,5 +229,21 @@ func TestCallUploadsLocalFile(t *testing.T) {
 	res, text = call(t, byName(tools)["software_image_upload"], `{"softwareId":27,"file":"/no/such/file.png"}`)
 	if !res.IsError || !strings.Contains(text, "file.png") {
 		t.Errorf("missing file: %s", text)
+	}
+}
+
+// TestTestdataIsAdminAPIv2 keeps the fixture on the WarpEngine 6 Admin API:
+// version 2 and none of the resource names it renamed.
+func TestTestdataIsAdminAPIv2(t *testing.T) {
+	spec := loadSpec(t)
+	if spec.Info.APIVersion != 2 {
+		t.Errorf("x-api-version %d, want 2: refresh testdata/openapi.json from a WarpEngine 6 server", spec.Info.APIVersion)
+	}
+	for _, op := range spec.Operations() {
+		for _, old := range []string{"pipeline_", "outlet_", "external_link_", "fork_link_", "store_client_", "local_component_", "local_operation_"} {
+			if strings.HasPrefix(op.OperationID, old) {
+				t.Errorf("%s is a v1 name", op.OperationID)
+			}
+		}
 	}
 }

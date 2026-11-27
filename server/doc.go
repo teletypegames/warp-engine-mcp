@@ -6,7 +6,7 @@
 // server has the Admin API and the token can use it, and gives the client
 // instructions that say which is which. Run the result on any transport:
 //
-//	s, err := server.New(ctx, server.Config{URL: "https://teletypegames.org", Token: token, Version: "0.1.0"})
+//	s, err := server.New(ctx, server.Config{URL: "https://teletypegames.org", Token: token, Version: "1.0.0"})
 //	err = s.MCP.Run(ctx, &mcp.StdioTransport{})
 //
 // Only an unreachable engine, or a server that is not a WarpEngine, makes

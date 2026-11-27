@@ -39,7 +39,7 @@ type Service struct {
 
 // Admin is the "admin" block of [Service]: where the Admin API lives.
 type Admin struct {
-	// Version is the Admin API version (1).
+	// Version is the Admin API version (2 from WarpEngine 6.0).
 	Version int `json:"version"`
 	// URL is the base address of the Admin API.
 	URL string `json:"url"`

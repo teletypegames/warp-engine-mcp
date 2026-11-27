@@ -15,6 +15,12 @@
 //   - catalog_download: GET /api/download?path= into a local file, through
 //     [engine.Client.Download]. The server counts it as a download.
 //
+// Every answer is read as WECP api 6: an engine before WarpEngine 6.0 calls the
+// asset kind package cartridge and a title's links externalLinks, and
+// [Normalize] renames both, so the model sees one spelling whatever the
+// engine. The asset paths, the downloads and the query arguments do not
+// change.
+//
 // Query arguments keep the WECP spelling: snake_case (per_page, owner_id).
 //
 // The types here ([Catalog], [Entry], [Software], [Release], [Asset]) type only

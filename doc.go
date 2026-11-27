@@ -20,7 +20,7 @@
 //
 //   - WARP_ENGINE_URL: the server to register; without it nothing is registered.
 //   - WARP_ENGINE_TOKEN: an application token to register with it.
-//   - VERSION: a release tag such as v0.1.0; the latest release by default.
+//   - VERSION: a release tag such as v1.0.0; the latest release by default.
 //   - INSTALL_DIR: where the binary goes; ~/.local/bin (Windows:
 //     %LOCALAPPDATA%\Programs\warp-engine-mcp) by default.
 //   - MCP_NAME: the server name in Claude Code; warp-engine by default.
@@ -79,7 +79,7 @@
 //
 //	catalog_service       GET /api/service: engine version, page sizes, sign-in, Admin API address
 //	catalog_search        GET /api/software: one page of titles, filtered and sorted; a short summary or the full entries
-//	catalog_software      one title's whole entry by name: releases, assets and their paths, access
+//	catalog_software      one title's whole entry by name: releases, assets and their paths, links, access
 //	catalog_facets        GET /api/software/facets: counts per status, platform and category
 //	catalog_vocabulary    GET /api/software/vocabulary: the status and category keys
 //	catalog_highlighted   GET /api/software/highlighted: the featured title
@@ -87,12 +87,17 @@
 //	catalog_builds        GET /api/softwares/:name/builds: which asset kinds a title's releases miss
 //	catalog_download      GET /api/download: save a release asset to a local file
 //
+// The catalog tools speak WECP api 6 (WarpEngine 6.0). An older engine's
+// answers are read the same way: its asset kind cartridge is shown as package
+// and a title's externalLinks as links.
+//
 // The Admin API tools are not written into this program: at startup it reads
 // the server's own OpenAPI document (the openapiUrl of /api/service) and
 // makes one tool of each operation, named by its operationId, the same names
 // the engine's built-in MCP endpoint uses: software_list, release_create,
-// pipeline_trigger, download_summary and the rest. A newer engine
-// brings its new operations without a new release of this program.
+// ci_repository_trigger, feed_check, download_summary and the rest (WarpEngine
+// 6 and its Admin API v2; an older engine offers its own older names). A newer
+// engine brings its new operations without a new release of this program.
 //
 // A tool's arguments are the operation's path parameters, query parameters
 // and body fields in one object; the program puts each where it belongs. A

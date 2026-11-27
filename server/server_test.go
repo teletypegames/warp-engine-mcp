@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -16,12 +17,31 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const page = `{"api":2,"page":%d,"perPage":1,"total":2,"totalPages":2,"nextPage":%s,"softwares":[%s]}`
+const page = `{"api":5,"page":%d,"perPage":1,"total":2,"totalPages":2,"nextPage":%s,"softwares":[%s]}`
 
-const entry = `{"software":{"id":%d,"name":%q,"title":"T","platform":"c64","status":"released","category":null},
+const entry = `{"software":{"id":%d,"name":%q,"title":"T","platform":"c64","status":"released","category":null,"externalLinks":[]},
  "releases":[{"id":1,"version":"1.0.0","channel":"stable","assets":[{"kind":"cartridge","path":"/file/x/1.0.0/x.prg"}]}],
  "latestRelease":{"id":1,"version":"1.0.0","channel":"stable","assets":[{"kind":"cartridge","path":"/file/x/1.0.0/x.prg"}]},
  "webPlayableRelease":null,"totalDownloads":3}`
+
+// adminPrefix is the path of the Admin API in spec, the first server URL of
+// the document (/api/admin/v2 for WarpEngine 6).
+func adminPrefix(t *testing.T, spec []byte) string {
+	t.Helper()
+	var doc struct {
+		Servers []struct {
+			URL string `json:"url"`
+		} `json:"servers"`
+	}
+	if err := json.Unmarshal(spec, &doc); err != nil || len(doc.Servers) == 0 {
+		t.Fatalf("testdata has no server URL: %v", err)
+	}
+	u, err := url.Parse(doc.Servers[0].URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return u.Path
+}
 
 func fakeEngine(t *testing.T, admin bool) *httptest.Server {
 	t.Helper()
@@ -29,13 +49,14 @@ func fakeEngine(t *testing.T, admin bool) *httptest.Server {
 	if err != nil {
 		t.Fatal(err)
 	}
+	prefix := adminPrefix(t, spec)
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/service", func(w http.ResponseWriter, r *http.Request) {
 		adminBlock := "null"
 		if admin {
-			adminBlock = `{"version":1,"url":"https://inner.invalid/api/admin/v1","openapiUrl":"https://inner.invalid/api/admin/v1/openapi.json","mcpUrl":null,"schemes":["bearer"]}`
+			adminBlock = fmt.Sprintf(`{"version":2,"url":"https://inner.invalid%[1]s","openapiUrl":"https://inner.invalid%[1]s/openapi.json","mcpUrl":null,"schemes":["bearer"]}`, prefix)
 		}
-		fmt.Fprintf(w, `{"engine":"warp_engine","version":"9.9.9","api":{"version":2,"catalog":{"pageSize":48,"maxPageSize":200}},"admin":%s}`, adminBlock)
+		fmt.Fprintf(w, `{"engine":"warp_engine","version":"9.9.9","api":{"version":6,"catalog":{"pageSize":48,"maxPageSize":200}},"admin":%s}`, adminBlock)
 	})
 	mux.HandleFunc("/api/software", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("page") == "2" {
@@ -48,14 +69,14 @@ func fakeEngine(t *testing.T, admin bool) *httptest.Server {
 		w.Header().Set("Content-Disposition", `attachment; filename="x.prg"`)
 		io.WriteString(w, "PRG:"+r.URL.Query().Get("path"))
 	})
-	mux.HandleFunc("/api/admin/v1/openapi.json", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc(prefix+"/openapi.json", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") == "" {
 			w.WriteHeader(401)
 			return
 		}
 		w.Write(spec)
 	})
-	mux.HandleFunc("/api/admin/v1/me", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc(prefix+"/me", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer read-token" {
 			w.WriteHeader(401)
 			io.WriteString(w, `{"error":"unauthorized"}`)
@@ -168,6 +189,9 @@ func TestCatalogTools(t *testing.T) {
 	if isErr || !strings.Contains(out, `"latestVersion": "1.0.0"`) || strings.Contains(out, `"assets"`) {
 		t.Errorf("summary: %s", out)
 	}
+	if strings.Contains(out, "cartridge") || !strings.Contains(out, `"package"`) {
+		t.Errorf("an api 5 kind was not read as package: %s", out)
+	}
 
 	out, isErr = text(t, cs, "catalog_software", map[string]any{"name": "wanted"})
 	var e struct {
@@ -175,6 +199,9 @@ func TestCatalogTools(t *testing.T) {
 	}
 	if isErr || json.Unmarshal([]byte(out), &e) != nil || e.Software.ID != 2 {
 		t.Errorf("find across pages: %s", out)
+	}
+	if strings.Contains(out, "cartridge") || strings.Contains(out, "externalLinks") || !strings.Contains(out, `"links"`) {
+		t.Errorf("an api 5 entry was not brought to api 6: %s", out)
 	}
 	if out, isErr = text(t, cs, "catalog_software", map[string]any{"name": "nope"}); !isErr {
 		t.Errorf("missing title: %s", out)

@@ -6,7 +6,7 @@
 #
 # WARP_ENGINE_URL    the WarpEngine host to register (none: install only)
 # WARP_ENGINE_TOKEN  an application token to register with it
-# VERSION            release tag, e.g. v0.1.0 (default: the latest)
+# VERSION            release tag, e.g. v1.0.0 (default: the latest)
 # INSTALL_DIR        default ~/.local/bin
 # MCP_NAME           default warp-engine
 # MCP_SCOPE          user (default), project or local
