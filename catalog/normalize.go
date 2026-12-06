@@ -1,6 +1,10 @@
 package catalog
 
-import "encoding/json"
+import (
+	"encoding/json"
+
+	"git.teletypegames.org/engines/warp-engine-mcp/engine"
+)
 
 // API is the WECP version this program reads natively; an answer of an older
 // engine is brought to it by [Normalize].
@@ -110,4 +114,48 @@ func renameKinds(v any) (any, bool) {
 		}
 	}
 	return v, false
+}
+
+// NormalizeService gives every feed of a /api/service answer the api 9 fields
+// in the api 8 reading: below [engine.FeedsAPI] (api.version of the answer)
+// each feed gets an empty capabilities list and a null version, and loses any
+// audience; from api 9 on a feed whose capabilities is not a list gets an
+// empty one. The feeds' other fields and the rest of the descriptor stay as
+// the server sent them. An answer that is not a JSON object, or has no feeds,
+// comes back unchanged.
+func NormalizeService(body []byte) []byte {
+	var top map[string]any
+	if json.Unmarshal(body, &top) != nil {
+		return body
+	}
+	feeds, ok := top["feeds"].([]any)
+	if !ok {
+		return body
+	}
+	api := 0
+	if block, ok := top["api"].(map[string]any); ok {
+		if n, ok := block["version"].(float64); ok {
+			api = int(n)
+		}
+	}
+	for _, item := range feeds {
+		feed, ok := item.(map[string]any)
+		if !ok {
+			continue
+		}
+		if api < engine.FeedsAPI {
+			feed["capabilities"] = []any{}
+			feed["version"] = nil
+			delete(feed, "audience")
+			continue
+		}
+		if _, ok := feed["capabilities"].([]any); !ok {
+			feed["capabilities"] = []any{}
+		}
+	}
+	out, err := json.Marshal(top)
+	if err != nil {
+		return body
+	}
+	return out
 }

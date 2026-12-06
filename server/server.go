@@ -110,7 +110,7 @@ func New(ctx context.Context, cfg Config) (*Server, error) {
 func instructions(base string, svc *engine.Service, withAdmin bool) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "The WarpEngine server at %s (engine %s): a catalog of games and software with their releases and downloadable assets.\n\n", base, svc.Version)
-	b.WriteString("catalog_* tools read the public catalog (WECP): catalog_search to find titles, catalog_software for one title's releases and asset paths, catalog_vocabulary and catalog_platforms for the keys the filters take, catalog_download to save an asset locally.")
+	b.WriteString("catalog_* tools read the public catalog (WECP): catalog_search to find titles, catalog_software for one title's releases and asset paths, catalog_vocabulary and catalog_platforms for the keys the filters take, catalog_download to save an asset locally, catalog_service for the engine and its public feeds (capabilities, contract versions).")
 	if withAdmin {
 		b.WriteString("\n\nThe other tools are the Admin API, one tool per operation, named by the engine (software_list, release_create, …); they act with the configured token. admin_whoami says what the token may do. Softwares, releases and assets are addressed by numeric id: catalog_software and software_list give them. Changes are live on the server; deletes cannot be undone.")
 	}

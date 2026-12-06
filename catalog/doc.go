@@ -4,7 +4,9 @@
 //
 // [Tools] returns them, every name starting with [Prefix]:
 //
-//   - catalog_service: GET /api/service as is.
+//   - catalog_service: GET /api/service with its feeds in one shape whatever
+//     the WECP version, by [NormalizeService]: every feed has capabilities
+//     and version (empty and null below api 9).
 //   - catalog_search: GET /api/software, one page (page 1 and [DefaultPerPage]
 //     titles when the call does not say). By default each title is shortened
 //     to a [SummaryEntry]: a model reads twenty of those where it would read

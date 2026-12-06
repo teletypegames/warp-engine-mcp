@@ -2,6 +2,8 @@ package catalog
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -61,5 +63,61 @@ func TestNormalizeLeavesApi6Alone(t *testing.T) {
 	}
 	if out := Normalize([]byte(`not json`), 0); string(out) != "not json" {
 		t.Errorf("non-JSON changed: %s", out)
+	}
+}
+
+func normalizedFeeds(t *testing.T, file string) []map[string]any {
+	t.Helper()
+	body, err := os.ReadFile(filepath.Join("..", "engine", "testdata", file))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got struct {
+		Feeds []map[string]any `json:"feeds"`
+	}
+	if err := json.Unmarshal(NormalizeService(body), &got); err != nil {
+		t.Fatal(err)
+	}
+	return got.Feeds
+}
+
+func TestNormalizeServiceApi8(t *testing.T) {
+	feeds := normalizedFeeds(t, "service_api8.json")
+	if len(feeds) != 6 {
+		t.Fatalf("%d feeds", len(feeds))
+	}
+	for _, f := range feeds {
+		caps, ok := f["capabilities"].([]any)
+		if !ok || len(caps) != 0 || f["version"] != nil {
+			t.Errorf("api 8 feed %v: capabilities %v, version %v", f["key"], f["capabilities"], f["version"])
+		}
+	}
+	if feeds[1]["layout"] != "flat" || feeds[1]["index"] != "INDEX.TXT" {
+		t.Errorf("a directory lost its fields: %v", feeds[1])
+	}
+}
+
+func TestNormalizeServiceApi9(t *testing.T) {
+	feeds := normalizedFeeds(t, "service_api9.json")
+	if len(feeds) != 8 {
+		t.Fatalf("%d feeds", len(feeds))
+	}
+	if feeds[0]["version"] != float64(9) || feeds[1]["version"] != float64(2) || feeds[1]["audience"] != "public" {
+		t.Errorf("versions: %v %v", feeds[0], feeds[1])
+	}
+	forks := feeds[6]
+	if forks["type"] != "forks" || len(forks["capabilities"].([]any)) != 3 || forks["engineUrl"] != "https://teletypegames.org" || forks["accepts"] != true {
+		t.Errorf("forks = %v", forks)
+	}
+	if ap := feeds[7]; ap["instance"] != "@catalog@teletypegames.org" {
+		t.Errorf("activity_pub = %v", ap)
+	}
+}
+
+func TestNormalizeServiceLeavesOtherAnswersAlone(t *testing.T) {
+	for _, body := range []string{`not json`, `{"api":{"version":8}}`, `[1]`} {
+		if got := string(NormalizeService([]byte(body))); got != body {
+			t.Errorf("%s became %s", body, got)
+		}
 	}
 }

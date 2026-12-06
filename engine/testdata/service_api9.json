@@ -1,0 +1,174 @@
+{
+  "engine": "warp_engine",
+  "version": "9.11.2",
+  "api": {
+    "version": 9,
+    "catalog": {
+      "pageSize": 48,
+      "maxPageSize": 200
+    }
+  },
+  "catalog": {
+    "gated": false
+  },
+  "auth": null,
+  "admin": {
+    "version": 2,
+    "url": "https://teletypegames.org/api/admin/v2",
+    "openapiUrl": "https://teletypegames.org/api/admin/v2/openapi.json",
+    "mcpUrl": "https://teletypegames.org/api/admin/v2/mcp",
+    "schemes": [
+      "bearer"
+    ]
+  },
+  "stores": {
+    "url": "https://teletypegames.org/api/stores"
+  },
+  "forks": {
+    "announcements": true,
+    "engineUrl": "https://teletypegames.org"
+  },
+  "feeds": [
+    {
+      "key": "wecp",
+      "type": "wecp",
+      "audience": "public",
+      "capabilities": [
+        "dynamic"
+      ],
+      "version": 9,
+      "platforms": []
+    },
+    {
+      "key": "c64",
+      "type": "directory",
+      "audience": "public",
+      "capabilities": [
+        "static"
+      ],
+      "version": 2,
+      "platforms": [
+        "c64"
+      ],
+      "kinds": [
+        "package"
+      ],
+      "layout": "flat",
+      "index": "INDEX.TXT",
+      "urls": [
+        "ftp://ftp.teletypegames.org/C64",
+        "http://archive.teletypegames.org/C64"
+      ]
+    },
+    {
+      "key": "c64_disks",
+      "type": "directory",
+      "audience": "public",
+      "capabilities": [
+        "static"
+      ],
+      "version": 2,
+      "platforms": [
+        "c64"
+      ],
+      "kinds": [
+        "package"
+      ],
+      "layout": "flat",
+      "index": "INDEX.TXT",
+      "urls": [
+        "ftp://ftp.teletypegames.org/C64DISK",
+        "http://archive.teletypegames.org/C64DISK"
+      ]
+    },
+    {
+      "key": "plus4",
+      "type": "directory",
+      "audience": "public",
+      "capabilities": [
+        "static"
+      ],
+      "version": 2,
+      "platforms": [
+        "plus4"
+      ],
+      "kinds": [
+        "package"
+      ],
+      "layout": "flat",
+      "index": "INDEX.TXT",
+      "urls": [
+        "ftp://ftp.teletypegames.org/PLUS4",
+        "http://archive.teletypegames.org/PLUS4"
+      ]
+    },
+    {
+      "key": "dos",
+      "type": "directory",
+      "audience": "public",
+      "capabilities": [
+        "static"
+      ],
+      "version": 2,
+      "platforms": [
+        "dos"
+      ],
+      "kinds": [
+        "package",
+        "win_x86"
+      ],
+      "layout": "folders",
+      "index": "INDEX.TXT",
+      "urls": [
+        "ftp://ftp.teletypegames.org/APPS",
+        "http://archive.teletypegames.org/APPS"
+      ]
+    },
+    {
+      "key": "assembly64",
+      "type": "assembly64",
+      "audience": "public",
+      "capabilities": [
+        "dynamic"
+      ],
+      "version": 1,
+      "platforms": [
+        "c64"
+      ],
+      "hosts": [
+        "a64.teletypegames.org"
+      ],
+      "path": "/leet/search",
+      "repo": "ttg"
+    },
+    {
+      "key": "forks",
+      "type": "forks",
+      "audience": "public",
+      "capabilities": [
+        "dynamic",
+        "pushing",
+        "receiving"
+      ],
+      "version": 1,
+      "platforms": [],
+      "announce": true,
+      "accepts": true,
+      "engineUrl": "https://teletypegames.org"
+    },
+    {
+      "key": "activity_pub",
+      "type": "activity_pub",
+      "audience": "public",
+      "capabilities": [
+        "dynamic",
+        "pushing",
+        "receiving"
+      ],
+      "version": 1,
+      "platforms": [],
+      "domain": "teletypegames.org",
+      "instance": "@catalog@teletypegames.org"
+    }
+  ]
+}

@@ -56,7 +56,7 @@ func fakeEngine(t *testing.T, admin bool) *httptest.Server {
 		if admin {
 			adminBlock = fmt.Sprintf(`{"version":2,"url":"https://inner.invalid%[1]s","openapiUrl":"https://inner.invalid%[1]s/openapi.json","mcpUrl":null,"schemes":["bearer"]}`, prefix)
 		}
-		fmt.Fprintf(w, `{"engine":"warp_engine","version":"9.9.9","api":{"version":6,"catalog":{"pageSize":48,"maxPageSize":200}},"admin":%s}`, adminBlock)
+		fmt.Fprintf(w, `{"engine":"warp_engine","version":"9.9.9","api":{"version":6,"catalog":{"pageSize":48,"maxPageSize":200}},"admin":%s,"feeds":[{"key":"wecp","type":"wecp","platforms":[],"version":6}]}`, adminBlock)
 	})
 	mux.HandleFunc("/api/software", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("page") == "2" {
@@ -185,7 +185,19 @@ func TestCatalogTools(t *testing.T) {
 	}
 	cs := connect(t, s)
 
-	out, isErr := text(t, cs, "catalog_search", map[string]any{"platform": "c64"})
+	out, isErr := text(t, cs, "catalog_service", nil)
+	var svc struct {
+		Feeds []struct {
+			Key          string   `json:"key"`
+			Capabilities []string `json:"capabilities"`
+			Version      *int     `json:"version"`
+		} `json:"feeds"`
+	}
+	if isErr || json.Unmarshal([]byte(out), &svc) != nil || len(svc.Feeds) != 1 || svc.Feeds[0].Capabilities == nil || svc.Feeds[0].Version != nil {
+		t.Errorf("service feeds below api 9: %s", out)
+	}
+
+	out, isErr = text(t, cs, "catalog_search", map[string]any{"platform": "c64"})
 	if isErr || !strings.Contains(out, `"latestVersion": "1.0.0"`) || strings.Contains(out, `"assets"`) {
 		t.Errorf("summary: %s", out)
 	}

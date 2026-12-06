@@ -77,7 +77,7 @@
 //
 // The catalog tools need no token and are always there:
 //
-//	catalog_service       GET /api/service: engine version, page sizes, sign-in, Admin API address
+//	catalog_service       GET /api/service: engine and WECP version, page sizes, sign-in, Admin API address, public feeds
 //	catalog_search        GET /api/software: one page of titles, filtered and sorted; a short summary or the full entries
 //	catalog_software      one title's whole entry by name: releases, assets and their paths, links, access
 //	catalog_facets        GET /api/software/facets: counts per status, platform and category
@@ -87,9 +87,17 @@
 //	catalog_builds        GET /api/softwares/:name/builds: which asset kinds a title's releases miss
 //	catalog_download      GET /api/download: save a release asset to a local file
 //
-// The catalog tools speak WECP api 6 (WarpEngine 6.0). An older engine's
-// answers are read the same way: its asset kind cartridge is shown as package
-// and a title's externalLinks as links.
+// The catalog tools speak WECP api 6 to 9. An older engine's answers are read
+// the same way: its asset kind cartridge is shown as package and a title's
+// externalLinks as links.
+//
+// catalog_service lists the engine's public feeds, the ways its catalog
+// leaves it (wecp, directory, assembly64, forks, activity_pub, a host's own
+// types). Each has a key, a type, an audience, capabilities (a subset of
+// static, dynamic, pushing and receiving), the version of its own contract
+// and its platforms, plus its type's own fields. An engine on WECP api 8 or
+// older gives no audience, capabilities or version: the tool shows empty
+// capabilities and a null version for each of its feeds.
 //
 // The Admin API tools are not written into this program: at startup it reads
 // the server's own OpenAPI document (the openapiUrl of /api/service) and

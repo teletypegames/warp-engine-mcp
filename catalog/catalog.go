@@ -52,14 +52,21 @@ func Tools(c *engine.Client) []mcptool.Tool {
 	return []mcptool.Tool{
 		{
 			Def: &mcp.Tool{
-				Name:        Prefix + "service",
-				Title:       "Server descriptor",
-				Description: "GET /api/service: the engine version, catalog page sizes, sign-in, where the Admin API and the directories are.",
+				Name:  Prefix + "service",
+				Title: "Server descriptor",
+				Description: "GET /api/service: the engine version, the WECP api version, catalog page sizes, sign-in, where the Admin API is, " +
+					"and the public feeds: each with its key, type, audience, capabilities (static, dynamic, pushing, receiving), " +
+					"the version of its own contract and its platforms, plus its type's fields (a directory's urls, the forks feed's engineUrl, the activity_pub feed's instance …). " +
+					"Below WECP api 9 capabilities is empty and version null.",
 				InputSchema: mcptool.Schema(obj{}),
 				Annotations: mcptool.Hints(true, false, true),
 			},
 			Handler: mcptool.Func(func(ctx context.Context, _ mcptool.Args) (*mcp.CallToolResult, error) {
-				return get(ctx, c, "/api/service", nil)
+				res, err := c.Do(ctx, engine.Request{URL: "/api/service"})
+				if err != nil {
+					return nil, err
+				}
+				return mcptool.RawJSON(NormalizeService(Normalize(res.Body, 0))), nil
 			}),
 		},
 		{
