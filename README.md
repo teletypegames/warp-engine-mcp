@@ -5,8 +5,9 @@ server. It runs locally over stdio, so it works with Claude Code, Claude Desktop
 VS Code and any other MCP client, and it talks to one WarpEngine:
 
 - **its catalog (WECP)**: search, titles, releases, platforms and downloads. No token needed.
-  It reads WECP api 6 to 9 and older engines alike; `catalog_service` lists the
-  engine's public feeds with their capabilities and contract versions.
+  It reads WECP api 6 to 11 and older engines alike; `catalog_service` lists the
+  engine's public feeds with their capabilities and contract versions, and
+  `catalog_search` filters on the named tags (origin, content …) and shows them.
 - **its Admin API**, given an admin token: one tool for each operation, built at
   startup from the server's own OpenAPI document. Only the operations the
   token's scopes allow are offered, and file uploads work from local paths.

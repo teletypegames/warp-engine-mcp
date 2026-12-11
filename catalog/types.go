@@ -69,6 +69,9 @@ type Software struct {
 	Category *string `json:"category"`
 	// Highlighted says whether the server features it.
 	Highlighted bool `json:"highlighted"`
+	// Tags are its named tags, tag key → value key, only the set ones
+	// (WarpEngine 11.6; empty on an older engine).
+	Tags map[string]string `json:"tags,omitempty"`
 }
 
 // Release is a release of an [Entry]; only the fields a summary needs are typed.
@@ -105,20 +108,21 @@ type Summary struct {
 
 // SummaryEntry is one title of a [Summary].
 type SummaryEntry struct {
-	ID             int      `json:"id"`
-	Name           string   `json:"name"`
-	Title          string   `json:"title"`
-	Author         string   `json:"author,omitempty"`
-	Desc           string   `json:"desc,omitempty"`
-	Platform       string   `json:"platform"`
-	Status         string   `json:"status"`
-	Category       *string  `json:"category"`
-	Highlighted    bool     `json:"highlighted,omitempty"`
-	LatestVersion  string   `json:"latestVersion,omitempty"`
-	LatestKinds    []string `json:"latestKinds,omitempty"`
-	Releases       int      `json:"releases"`
-	WebPlayable    bool     `json:"webPlayable"`
-	TotalDownloads int      `json:"totalDownloads"`
+	ID             int               `json:"id"`
+	Name           string            `json:"name"`
+	Title          string            `json:"title"`
+	Author         string            `json:"author,omitempty"`
+	Desc           string            `json:"desc,omitempty"`
+	Platform       string            `json:"platform"`
+	Status         string            `json:"status"`
+	Category       *string           `json:"category"`
+	Highlighted    bool              `json:"highlighted,omitempty"`
+	Tags           map[string]string `json:"tags,omitempty"`
+	LatestVersion  string            `json:"latestVersion,omitempty"`
+	LatestKinds    []string          `json:"latestKinds,omitempty"`
+	Releases       int               `json:"releases"`
+	WebPlayable    bool              `json:"webPlayable"`
+	TotalDownloads int               `json:"totalDownloads"`
 }
 
 // Summary shortens the page: each title on one line of fields, with the
@@ -130,7 +134,7 @@ func (c Catalog) Summary() Summary {
 		se := SummaryEntry{
 			ID: e.Software.ID, Name: e.Software.Name, Title: e.Software.Title, Author: e.Software.Author,
 			Desc: e.Software.Desc, Platform: e.Software.Platform, Status: e.Software.Status,
-			Category: e.Software.Category, Highlighted: e.Software.Highlighted,
+			Category: e.Software.Category, Highlighted: e.Software.Highlighted, Tags: e.Software.Tags,
 			Releases: len(e.Releases), WebPlayable: e.WebPlayableRelease != nil, TotalDownloads: e.TotalDownloads,
 		}
 		if r := e.LatestRelease; r != nil {

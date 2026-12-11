@@ -80,16 +80,34 @@
 //	catalog_service       GET /api/service: engine and WECP version, page sizes, sign-in, Admin API address, public feeds
 //	catalog_search        GET /api/software: one page of titles, filtered and sorted; a short summary or the full entries
 //	catalog_software      one title's whole entry by name: releases, assets and their paths, links, access
-//	catalog_facets        GET /api/software/facets: counts per status, platform and category
-//	catalog_vocabulary    GET /api/software/vocabulary: the status and category keys
+//	catalog_facets        GET /api/software/facets: counts per status, platform, category and named tag
+//	catalog_vocabulary    GET /api/software/vocabulary: the status and category keys and the named tags
 //	catalog_highlighted   GET /api/software/highlighted: the featured title
 //	catalog_platforms     GET /api/builds: platform labels and the asset kinds each expects
 //	catalog_builds        GET /api/softwares/:name/builds: which asset kinds a title's releases miss
 //	catalog_download      GET /api/download: save a release asset to a local file
 //
-// The catalog tools speak WECP api 6 to 9. An older engine's answers are read
+// The catalog tools speak WECP api 6 to 11. An older engine's answers are read
 // the same way: its asset kind cartridge is shown as package and a title's
 // externalLinks as links.
+//
+// Named tags (WarpEngine 11.6, WECP api 11) are the engine's own labels with a
+// fixed set of values each, such as origin (original, adaptation) or content
+// (ai_generated, ai_assisted, handwritten); catalog_vocabulary lists them with
+// their values, labels and badges. A title carries the tags it has as tags,
+// tag → value, in the summary of catalog_search and in the full entries.
+// catalog_search and catalog_facets filter on them with tags: an object tag →
+// value, where a value is one value, a list or a comma-separated string, or a
+// list of "tag:value". Values of one tag match any, several tags must all
+// match, and none matches a title without a value for that tag:
+//
+//	{"tags": {"origin": ["original", "adaptation"], "content": "none"}}
+//	{"tags": ["origin:adaptation", "content:ai_assisted"]}
+//
+// An engine before 11.6 ignores the filter and has no tags. The Admin API
+// tools set them with software_update's tags (null removes one) and filter
+// software_list with tag (origin:adaptation,content:none), as the engine's
+// OpenAPI document describes.
 //
 // catalog_service lists the engine's public feeds, the ways its catalog
 // leaves it (wecp, directory, assembly64, forks, activity_pub, a host's own

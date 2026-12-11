@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "WarpEngine Admin API",
-    "version": "6.0.0",
+    "version": "11.6.0",
     "description": "What the WarpEngine admin does, for programs: the catalog, its vocabulary, downloads, CI repositories, the artifact store and the application tokens.",
     "x-api-version": 2
   },
@@ -42,9 +42,6 @@
       "name": "Software images"
     },
     {
-      "name": "Additional resources"
-    },
-    {
       "name": "Software statuses"
     },
     {
@@ -63,7 +60,7 @@
       "name": "Feeds"
     },
     {
-      "name": "CI repositories"
+      "name": "Blocked domains"
     },
     {
       "name": "Files"
@@ -75,22 +72,10 @@
       "name": "Sync peers"
     },
     {
-      "name": "Sync pairing"
-    },
-    {
       "name": "Sync events"
     },
     {
-      "name": "Local providers"
-    },
-    {
-      "name": "Local tasks"
-    },
-    {
       "name": "Application tokens"
-    },
-    {
-      "name": "Device sign-ins"
     }
   ],
   "paths": {
@@ -180,6 +165,7 @@
                 "love",
                 "c64",
                 "plus4",
+                "c16",
                 "godot",
                 "phaser",
                 "electron",
@@ -204,6 +190,14 @@
             "schema": {
               "type": "string",
               "description": "A category key"
+            }
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "Named tag values as tag:value, comma-separated (origin:adaptation,content:none); none: no value"
             }
           },
           {
@@ -352,6 +346,7 @@
                       "love",
                       "c64",
                       "plus4",
+                      "c16",
                       "godot",
                       "phaser",
                       "electron",
@@ -360,6 +355,13 @@
                       "batocera",
                       "retroarch"
                     ]
+                  },
+                  "app": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The platform variant (cli, gui) of a platform that has them; null for the default"
                   },
                   "status": {
                     "type": [
@@ -390,6 +392,17 @@
                     "description": "The asset kinds it turns off: kinds the platform does not require, and web for the web play; [] turns them on",
                     "items": {
                       "type": "string"
+                    }
+                  },
+                  "tags": {
+                    "type": "object",
+                    "description": "Named tags to change: tag key => value key (a key of the vocabulary's tags), null removes the tag; tags not named are kept",
+                    "properties": {},
+                    "additionalProperties": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "forksAllowed": {
@@ -601,6 +614,7 @@
                       "love",
                       "c64",
                       "plus4",
+                      "c16",
                       "godot",
                       "phaser",
                       "electron",
@@ -609,6 +623,13 @@
                       "batocera",
                       "retroarch"
                     ]
+                  },
+                  "app": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The platform variant (cli, gui) of a platform that has them; null for the default"
                   },
                   "status": {
                     "type": [
@@ -639,6 +660,17 @@
                     "description": "The asset kinds it turns off: kinds the platform does not require, and web for the web play; [] turns them on",
                     "items": {
                       "type": "string"
+                    }
+                  },
+                  "tags": {
+                    "type": "object",
+                    "description": "Named tags to change: tag key => value key (a key of the vocabulary's tags), null removes the tag; tags not named are kept",
+                    "properties": {},
+                    "additionalProperties": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "forksAllowed": {
@@ -791,6 +823,7 @@
                       "love",
                       "c64",
                       "plus4",
+                      "c16",
                       "godot",
                       "phaser",
                       "electron",
@@ -2827,157 +2860,6 @@
         }
       }
     },
-    "/softwares/{softwareId}/extras/{association}": {
-      "get": {
-        "operationId": "extra_get",
-        "summary": "What a host-defined resource holds for a software",
-        "tags": [
-          "Additional resources"
-        ],
-        "x-required-scope": "admin:read",
-        "parameters": [
-          {
-            "name": "softwareId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "description": "Identifier",
-              "minimum": 1
-            }
-          },
-          {
-            "name": "association",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "enum": []
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/Extra"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          }
-        }
-      },
-      "patch": {
-        "operationId": "extra_update",
-        "summary": "Replace what a host-defined resource holds for a software (nested attributes)",
-        "tags": [
-          "Additional resources"
-        ],
-        "x-required-scope": "admin:write",
-        "parameters": [
-          {
-            "name": "softwareId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "description": "Identifier",
-              "minimum": 1
-            }
-          },
-          {
-            "name": "association",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "enum": []
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "value": {
-                    "description": "An object, or an array of objects when multiple; an entry with id and _destroy removes one"
-                  }
-                },
-                "additionalProperties": false,
-                "required": [
-                  "value"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/Extra"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "422": {
-            "$ref": "#/components/responses/Unprocessable"
-          }
-        }
-      }
-    },
     "/software_statuses": {
       "get": {
         "operationId": "software_status_list",
@@ -3710,6 +3592,7 @@
                 "love",
                 "c64",
                 "plus4",
+                "c16",
                 "godot",
                 "phaser",
                 "electron",
@@ -3818,6 +3701,7 @@
                       "love",
                       "c64",
                       "plus4",
+                      "c16",
                       "godot",
                       "phaser",
                       "electron",
@@ -3977,6 +3861,7 @@
                       "love",
                       "c64",
                       "plus4",
+                      "c16",
                       "godot",
                       "phaser",
                       "electron",
@@ -5034,29 +4919,142 @@
         }
       }
     },
-    "/ci_repositories": {
+    "/feeds/{key}/deliveries": {
       "get": {
-        "operationId": "ci_repository_list",
-        "summary": "The CI repositories the engine knows",
+        "operationId": "feed_deliveries",
+        "summary": "The delivery log of a pushing feed, newest 100 first",
         "tags": [
-          "CI repositories"
+          "Feeds"
         ],
         "x-required-scope": "admin:read",
         "parameters": [
           {
-            "name": "platform",
-            "in": "query",
+            "name": "key",
+            "in": "path",
+            "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "description": "The key of a pushing feed"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FeedDelivery"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/feeds/{key}/deliveries/{id}/retry": {
+      "post": {
+        "operationId": "feed_retry_delivery",
+        "summary": "Send one delivery of a pushing feed again",
+        "tags": [
+          "Feeds"
+        ],
+        "x-required-scope": "admin:write",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The key of a pushing feed"
             }
           },
           {
-            "name": "active",
-            "in": "query",
+            "name": "id",
+            "in": "path",
+            "required": true,
             "schema": {
-              "type": "boolean"
+              "type": "integer",
+              "description": "Identifier",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/FeedDelivery"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          }
+        }
+      }
+    },
+    "/blocked_domains": {
+      "get": {
+        "operationId": "blocked_domain_list",
+        "summary": "The domains the public receiving feeds refuse (besides the configured ones)",
+        "tags": [
+          "Blocked domains"
+        ],
+        "x-required-scope": "admin:read",
+        "parameters": [
           {
             "name": "page",
             "in": "query",
@@ -5080,12 +5078,12 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "description": "Order; a leading - reverses it. Default: repoName",
+              "description": "Order; a leading - reverses it. Default: domain",
               "enum": [
-                "repoName",
-                "-repoName",
-                "lastPipelineAt",
-                "-lastPipelineAt"
+                "domain",
+                "-domain",
+                "createdAt",
+                "-createdAt"
               ]
             }
           }
@@ -5101,7 +5099,7 @@
                     "data": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/CiRepository"
+                        "$ref": "#/components/schemas/ApBlockedDomain"
                       }
                     },
                     "meta": {
@@ -5128,347 +5126,41 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
-          },
-          "502": {
-            "$ref": "#/components/responses/BadGateway"
-          },
-          "503": {
-            "$ref": "#/components/responses/Unavailable"
-          }
-        }
-      }
-    },
-    "/ci_repositories/sync": {
-      "post": {
-        "operationId": "ci_repository_sync",
-        "summary": "Sync the repositories from the CI server",
-        "tags": [
-          "CI repositories"
-        ],
-        "x-required-scope": "admin:write",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/CiRepositorySync"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "422": {
-            "$ref": "#/components/responses/Unprocessable"
-          },
-          "502": {
-            "$ref": "#/components/responses/BadGateway"
-          },
-          "503": {
-            "$ref": "#/components/responses/Unavailable"
-          }
-        }
-      }
-    },
-    "/ci_repositories/{id}": {
-      "get": {
-        "operationId": "ci_repository_get",
-        "summary": "One CI repository",
-        "tags": [
-          "CI repositories"
-        ],
-        "x-required-scope": "admin:read",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "description": "Identifier",
-              "minimum": 1
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/CiRepository"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "502": {
-            "$ref": "#/components/responses/BadGateway"
-          },
-          "503": {
-            "$ref": "#/components/responses/Unavailable"
           }
         }
       },
-      "patch": {
-        "operationId": "ci_repository_update",
-        "summary": "Set a CI repository's platform or software",
-        "tags": [
-          "CI repositories"
-        ],
-        "x-required-scope": "admin:write",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "description": "Identifier",
-              "minimum": 1
-            }
-          }
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "platform": {
-                    "type": "string",
-                    "enum": [
-                      "tic80",
-                      "ebitengine",
-                      "love",
-                      "c64",
-                      "plus4",
-                      "godot",
-                      "phaser",
-                      "electron",
-                      "golang",
-                      "dos",
-                      "batocera",
-                      "retroarch",
-                      "unknown"
-                    ]
-                  },
-                  "softwareId": {
-                    "type": [
-                      "integer",
-                      "null"
-                    ],
-                    "description": "One CI repository per software: taking one moves it here"
-                  }
-                },
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/CiRepository"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "422": {
-            "$ref": "#/components/responses/Unprocessable"
-          },
-          "502": {
-            "$ref": "#/components/responses/BadGateway"
-          },
-          "503": {
-            "$ref": "#/components/responses/Unavailable"
-          }
-        }
-      }
-    },
-    "/ci_repositories/{id}/runs": {
-      "get": {
-        "operationId": "ci_repository_runs",
-        "summary": "The pipeline runs of a CI repository, newest first",
-        "tags": [
-          "CI repositories"
-        ],
-        "x-required-scope": "admin:read",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "description": "Identifier",
-              "minimum": 1
-            }
-          },
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "description": "Page of the CI server's listing, from 1",
-              "minimum": 1
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/PipelineRun"
-                      }
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "502": {
-            "$ref": "#/components/responses/BadGateway"
-          },
-          "503": {
-            "$ref": "#/components/responses/Unavailable"
-          }
-        }
-      }
-    },
-    "/ci_repositories/{id}/trigger": {
       "post": {
-        "operationId": "ci_repository_trigger",
-        "summary": "Start a pipeline run",
+        "operationId": "blocked_domain_create",
+        "summary": "Block a domain on every public receiving feed: fork announcements and follows from there are refused, its followers dropped",
         "tags": [
-          "CI repositories"
+          "Blocked domains"
         ],
         "x-required-scope": "admin:write",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "description": "Identifier",
-              "minimum": 1
-            }
-          }
-        ],
         "requestBody": {
-          "required": false,
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
                 "properties": {
-                  "branch": {
+                  "domain": {
                     "type": "string",
-                    "description": "Default: main"
+                    "description": "e.g. spam.example; its subdomains too"
+                  },
+                  "reason": {
+                    "type": "string"
                   }
                 },
-                "additionalProperties": false
+                "additionalProperties": false,
+                "required": [
+                  "domain"
+                ]
               }
             }
           }
         },
         "responses": {
-          "200": {
+          "201": {
             "description": "OK",
             "content": {
               "application/json": {
@@ -5476,7 +5168,7 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/PipelineRun"
+                      "$ref": "#/components/schemas/ApBlockedDomain"
                     }
                   },
                   "required": [
@@ -5504,12 +5196,51 @@
           },
           "422": {
             "$ref": "#/components/responses/Unprocessable"
+          }
+        }
+      }
+    },
+    "/blocked_domains/{id}": {
+      "delete": {
+        "operationId": "blocked_domain_delete",
+        "summary": "Unblock a domain",
+        "tags": [
+          "Blocked domains"
+        ],
+        "x-required-scope": "admin:write",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "description": "Identifier",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done; no content"
           },
-          "502": {
-            "$ref": "#/components/responses/BadGateway"
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
-          "503": {
-            "$ref": "#/components/responses/Unavailable"
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
           }
         }
       }
@@ -6852,371 +6583,6 @@
         }
       }
     },
-    "/sync_pairings": {
-      "get": {
-        "operationId": "sync_pairing_list",
-        "summary": "The peers you paired with this engine",
-        "tags": [
-          "Sync pairing"
-        ],
-        "parameters": [
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "description": "Page number, from 1",
-              "minimum": 1
-            }
-          },
-          {
-            "name": "perPage",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "description": "Entries per page, capped by the host",
-              "minimum": 1
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/SyncPairing"
-                      }
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/PageMeta"
-                    }
-                  },
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          }
-        }
-      },
-      "post": {
-        "operationId": "sync_pairing_create",
-        "summary": "Pair: add an inbound peer for you and issue its token (shown once)",
-        "tags": [
-          "Sync pairing"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "label": {
-                    "type": "string",
-                    "description": "What the other engine is, e.g. \"laptop local\""
-                  }
-                },
-                "additionalProperties": false,
-                "required": [
-                  "label"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/SyncPairing"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "422": {
-            "$ref": "#/components/responses/Unprocessable"
-          }
-        }
-      }
-    },
-    "/sync_pairings/{id}": {
-      "get": {
-        "operationId": "sync_pairing_get",
-        "summary": "One peer you paired",
-        "tags": [
-          "Sync pairing"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "description": "Identifier",
-              "minimum": 1
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/SyncPairing"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          }
-        }
-      },
-      "patch": {
-        "operationId": "sync_pairing_update",
-        "summary": "Rename a peer you paired",
-        "tags": [
-          "Sync pairing"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "description": "Identifier",
-              "minimum": 1
-            }
-          }
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "label": {
-                    "type": "string"
-                  }
-                },
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/SyncPairing"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "422": {
-            "$ref": "#/components/responses/Unprocessable"
-          }
-        }
-      },
-      "delete": {
-        "operationId": "sync_pairing_delete",
-        "summary": "Unpair: delete a peer you paired (soft) and revoke its token",
-        "tags": [
-          "Sync pairing"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "description": "Identifier",
-              "minimum": 1
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Done; no content"
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "422": {
-            "$ref": "#/components/responses/Unprocessable"
-          }
-        }
-      }
-    },
-    "/sync_pairings/{id}/token": {
-      "post": {
-        "operationId": "sync_pairing_token",
-        "summary": "Issue a new token for a peer you paired (the old one stops working); shown in this answer only",
-        "tags": [
-          "Sync pairing"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "description": "Identifier",
-              "minimum": 1
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/SyncPairing"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "422": {
-            "$ref": "#/components/responses/Unprocessable"
-          }
-        }
-      }
-    },
     "/sync_events": {
       "get": {
         "operationId": "sync_event_list",
@@ -7503,465 +6869,6 @@
                       "items": {
                         "$ref": "#/components/schemas/SyncStatus"
                       }
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          }
-        }
-      }
-    },
-    "/local_providers": {
-      "get": {
-        "operationId": "local_provider_list",
-        "summary": "The providers a local engine can run: git server, CI …, with their state",
-        "tags": [
-          "Local providers"
-        ],
-        "x-required-scope": "admin:read",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/LocalProvider"
-                      }
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          }
-        }
-      }
-    },
-    "/local_providers/{key}/enable": {
-      "post": {
-        "operationId": "local_provider_enable",
-        "summary": "Start a provider (and what it needs) and set it up",
-        "tags": [
-          "Local providers"
-        ],
-        "x-required-scope": "admin:write",
-        "parameters": [
-          {
-            "name": "key",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "gitea",
-                "woodpecker"
-              ]
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/LocalTask"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "422": {
-            "$ref": "#/components/responses/Unprocessable"
-          }
-        }
-      }
-    },
-    "/local_providers/{key}/disable": {
-      "post": {
-        "operationId": "local_provider_disable",
-        "summary": "Stop a provider (and what needs it); its data stays",
-        "tags": [
-          "Local providers"
-        ],
-        "x-required-scope": "admin:write",
-        "parameters": [
-          {
-            "name": "key",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "gitea",
-                "woodpecker"
-              ]
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/LocalTask"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "422": {
-            "$ref": "#/components/responses/Unprocessable"
-          }
-        }
-      }
-    },
-    "/local_providers/{key}": {
-      "delete": {
-        "operationId": "local_provider_remove",
-        "summary": "Remove a provider's containers (with purge its data too)",
-        "tags": [
-          "Local providers"
-        ],
-        "x-required-scope": "admin:write",
-        "parameters": [
-          {
-            "name": "key",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "gitea",
-                "woodpecker"
-              ]
-            }
-          },
-          {
-            "name": "purge",
-            "in": "query",
-            "schema": {
-              "type": "boolean",
-              "description": "Remove its data and generated sign-ins too"
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/LocalTask"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "422": {
-            "$ref": "#/components/responses/Unprocessable"
-          }
-        }
-      }
-    },
-    "/local_providers/{key}/credentials": {
-      "get": {
-        "operationId": "local_provider_credentials",
-        "summary": "The generated sign-in of a provider, to open it in a browser",
-        "tags": [
-          "Local providers"
-        ],
-        "x-required-scope": "admin:tokens",
-        "parameters": [
-          {
-            "name": "key",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "gitea",
-                "woodpecker"
-              ]
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/LocalCredentials"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          }
-        }
-      }
-    },
-    "/softwares/{softwareId}/local_ci": {
-      "post": {
-        "operationId": "local_provider_setup_ci",
-        "summary": "Set a software up on the local git server and CI (starting them when they are off); the task's result holds pushUrl",
-        "tags": [
-          "Local providers"
-        ],
-        "x-required-scope": "admin:write",
-        "parameters": [
-          {
-            "name": "softwareId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "description": "Identifier",
-              "minimum": 1
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/LocalTask"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "422": {
-            "$ref": "#/components/responses/Unprocessable"
-          }
-        }
-      },
-      "delete": {
-        "operationId": "local_provider_teardown_ci",
-        "summary": "Stop the local CI for a software (its repository stays)",
-        "tags": [
-          "Local providers"
-        ],
-        "x-required-scope": "admin:write",
-        "parameters": [
-          {
-            "name": "softwareId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "description": "Identifier",
-              "minimum": 1
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Done; no content"
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "422": {
-            "$ref": "#/components/responses/Unprocessable"
-          }
-        }
-      }
-    },
-    "/local_tasks/{id}": {
-      "get": {
-        "operationId": "local_task_get",
-        "summary": "One local task: its state, steps and result",
-        "tags": [
-          "Local tasks"
-        ],
-        "x-required-scope": "admin:read",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "description": "Identifier",
-              "minimum": 1
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/LocalTask"
                     }
                   },
                   "required": [
@@ -8439,155 +7346,6 @@
           }
         }
       }
-    },
-    "/device_grants": {
-      "get": {
-        "operationId": "device_grant_list",
-        "summary": "Device sign-ins, newest first",
-        "tags": [
-          "Device sign-ins"
-        ],
-        "x-required-scope": "admin:tokens",
-        "parameters": [
-          {
-            "name": "state",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "pending",
-                "approved",
-                "denied"
-              ]
-            }
-          },
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "description": "Page number, from 1",
-              "minimum": 1
-            }
-          },
-          {
-            "name": "perPage",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "description": "Entries per page, capped by the host",
-              "minimum": 1
-            }
-          },
-          {
-            "name": "sort",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "description": "Order; a leading - reverses it. Default: -createdAt",
-              "enum": [
-                "createdAt",
-                "-createdAt"
-              ]
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/DeviceGrant"
-                      }
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/PageMeta"
-                    }
-                  },
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          }
-        }
-      }
-    },
-    "/device_grants/{id}": {
-      "get": {
-        "operationId": "device_grant_get",
-        "summary": "One device sign-in",
-        "tags": [
-          "Device sign-ins"
-        ],
-        "x-required-scope": "admin:tokens",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "description": "Identifier",
-              "minimum": 1
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/DeviceGrant"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          }
-        }
-      }
     }
   },
   "components": {
@@ -8645,6 +7403,7 @@
               "love",
               "c64",
               "plus4",
+              "c16",
               "godot",
               "phaser",
               "electron",
@@ -8653,6 +7412,13 @@
               "batocera",
               "retroarch"
             ]
+          },
+          "app": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The platform variant (cli, gui); null for the platform's default"
           },
           "status": {
             "type": [
@@ -8694,6 +7460,14 @@
             "type": "array",
             "description": "The asset kinds it turns off; web: the web play",
             "items": {
+              "type": "string"
+            }
+          },
+          "tags": {
+            "type": "object",
+            "description": "Named tags: tag key => value key",
+            "properties": {},
+            "additionalProperties": {
               "type": "string"
             }
           },
@@ -8775,6 +7549,7 @@
           "story",
           "license",
           "platform",
+          "app",
           "status",
           "category",
           "highlighted",
@@ -8782,6 +7557,7 @@
           "ownerType",
           "ownerId",
           "disabledKinds",
+          "tags",
           "forksAllowed",
           "forkOfEngine",
           "forkOfName",
@@ -8820,6 +7596,13 @@
               "null"
             ]
           },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What changed in this version"
+          },
           "assets": {
             "type": "array",
             "items": {
@@ -8847,6 +7630,7 @@
           "version",
           "channel",
           "commitSha",
+          "notes",
           "assets",
           "createdAt",
           "updatedAt"
@@ -9627,6 +8411,30 @@
           "description": {
             "type": "string"
           },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "public",
+              "trusted"
+            ]
+          },
+          "capabilities": {
+            "type": "array",
+            "description": "In this order",
+            "items": {
+              "type": "string",
+              "enum": [
+                "static",
+                "dynamic",
+                "pushing",
+                "receiving"
+              ]
+            }
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether it is on"
+          },
           "static": {
             "type": "boolean",
             "description": "It writes files"
@@ -9645,6 +8453,9 @@
           "type",
           "platforms",
           "description",
+          "audience",
+          "capabilities",
+          "enabled",
           "static",
           "dynamic",
           "details"
@@ -9725,6 +8536,82 @@
           "selection",
           "items",
           "skipped"
+        ],
+        "additionalProperties": false
+      },
+      "FeedDelivery": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Identifier",
+            "minimum": 1
+          },
+          "feed": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "outbound",
+              "inbound"
+            ]
+          },
+          "recipient": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subject": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "succeeded",
+              "failed",
+              "skipped"
+            ]
+          },
+          "code": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "feed",
+          "direction",
+          "recipient",
+          "subject",
+          "status",
+          "code",
+          "message",
+          "attempts",
+          "createdAt"
         ],
         "additionalProperties": false
       },
@@ -11029,6 +9916,558 @@
           "durationMs",
           "attempt",
           "tokenPrefix",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "ApActor": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Identifier",
+            "minimum": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "software",
+              "instance"
+            ]
+          },
+          "softwareId": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "softwareName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "handle": {
+            "type": "string",
+            "description": "The name of @name@domain"
+          },
+          "address": {
+            "type": "string",
+            "description": "@name@domain"
+          },
+          "url": {
+            "type": "string",
+            "description": "The actor's ActivityPub address"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "followersCount": {
+            "type": "integer"
+          },
+          "notesCount": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "softwareId",
+          "softwareName",
+          "handle",
+          "address",
+          "url",
+          "enabled",
+          "followersCount",
+          "notesCount",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "ApFollower": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Identifier",
+            "minimum": 1
+          },
+          "actorId": {
+            "type": "integer"
+          },
+          "actorUri": {
+            "type": "string"
+          },
+          "inbox": {
+            "type": "string"
+          },
+          "sharedInbox": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "domain": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "actorId",
+          "actorUri",
+          "inbox",
+          "sharedInbox",
+          "domain",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "ApNote": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Identifier",
+            "minimum": 1
+          },
+          "actorId": {
+            "type": "integer"
+          },
+          "releaseId": {
+            "type": "integer"
+          },
+          "softwareName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": "string"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "delivered": {
+            "type": "boolean",
+            "description": "False for a backfilled post"
+          },
+          "likesCount": {
+            "type": "integer"
+          },
+          "announcesCount": {
+            "type": "integer"
+          },
+          "deletedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "actorId",
+          "releaseId",
+          "softwareName",
+          "version",
+          "url",
+          "publishedAt",
+          "delivered",
+          "likesCount",
+          "announcesCount",
+          "deletedAt",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "ApDelivery": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Identifier",
+            "minimum": 1
+          },
+          "actorId": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "activityType": {
+            "type": "string"
+          },
+          "activityUri": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "inbox": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "succeeded",
+              "failed",
+              "skipped"
+            ]
+          },
+          "httpStatus": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "deliveredAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "actorId",
+          "activityType",
+          "activityUri",
+          "inbox",
+          "status",
+          "httpStatus",
+          "message",
+          "attempts",
+          "deliveredAt",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "ApBlockedDomain": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Identifier",
+            "minimum": 1
+          },
+          "domain": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "domain",
+          "reason",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "ApBackfill": {
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          },
+          "actors": {
+            "type": "array",
+            "description": "Softwares that got an actor",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": "array",
+            "description": "\"name version\" of every post written, not sent",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "dryRun",
+          "actors",
+          "notes"
+        ],
+        "additionalProperties": false
+      },
+      "ApRemoteFollow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Identifier",
+            "minimum": 1
+          },
+          "actorUri": {
+            "type": "string"
+          },
+          "handle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "engineUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "accepted",
+              "rejected"
+            ]
+          },
+          "lastError": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "releasesCount": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "actorUri",
+          "handle",
+          "engineUrl",
+          "status",
+          "lastError",
+          "releasesCount",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "ApRemoteRelease": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Identifier",
+            "minimum": 1
+          },
+          "followId": {
+            "type": "integer"
+          },
+          "objectUri": {
+            "type": "string"
+          },
+          "softwareName": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "string"
+          },
+          "channel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "platform": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pageUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "playUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "imageUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "assets": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "publishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "followId",
+          "objectUri",
+          "softwareName",
+          "title",
+          "version",
+          "channel",
+          "platform",
+          "pageUrl",
+          "playUrl",
+          "imageUrl",
+          "notes",
+          "assets",
+          "publishedAt",
+          "hidden",
           "createdAt",
           "updatedAt"
         ],

@@ -41,7 +41,7 @@ Check before committing:
     revive -config revive.toml -set_exit_status ./...     # must print nothing
     doc2go -out /tmp/wem-doc -home git.teletypegames.org/engines/warp-engine-mcp ./...
 
-`admin/testdata/openapi.json` is an Admin API v2 document (WarpEngine 6). The
+`admin/testdata/openapi.json` is an Admin API v2 document (WarpEngine 11.6, with the software's named tags). The
 tests do not depend on its operation names beyond the stable ones (software_*,
 file_*, application_token_*, admin_whoami) and take the Admin API path from
 its `servers` URL, so refreshing it is one copy, then `go test ./...`:

@@ -10,7 +10,8 @@
 //   - catalog_search: GET /api/software, one page (page 1 and [DefaultPerPage]
 //     titles when the call does not say). By default each title is shortened
 //     to a [SummaryEntry]: a model reads twenty of those where it would read
-//     two full entries. detail "full" gives the entries as the server sent them.
+//     two full entries, its named tags included. detail "full" gives the
+//     entries as the server sent them.
 //   - catalog_software: the full entry of one title by name, found by [Find].
 //   - catalog_facets, catalog_vocabulary, catalog_highlighted, catalog_platforms,
 //     catalog_builds: the matching endpoints as is.
@@ -24,6 +25,9 @@
 // change.
 //
 // Query arguments keep the WECP spelling: snake_case (per_page, owner_id).
+// The tags argument of catalog_search and catalog_facets is the exception: an
+// object tag → value or a list of "tag:value", which [TagQuery] turns into
+// the tag[KEY]=v1,v2 parameters of WECP api 11.
 //
 // The types here ([Catalog], [Entry], [Software], [Release], [Asset]) type only
 // the fields a summary needs; the WECP page on the wiki is the whole contract.

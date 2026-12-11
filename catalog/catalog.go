@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"sort"
 	"strconv"
+	"strings"
 
 	"git.teletypegames.org/engines/warp-engine-mcp/engine"
 	"git.teletypegames.org/engines/warp-engine-mcp/mcptool"
@@ -28,6 +30,18 @@ var filterProps = obj{
 	"q":        mcptool.String("Text matched against the title and the name"),
 	"owner_id": mcptool.Integer("Only this publisher's titles", 1),
 	"channel":  mcptool.Enum("beta: a newer beta may be the latest release", "beta"),
+	"tags": obj{
+		"description": "Named tags (WarpEngine 11.6, keys and values in catalog_vocabulary's tags): an object tag → value, " +
+			"a list of values or a comma-separated string ({\"origin\": [\"original\", \"adaptation\"], \"content\": \"none\"}), " +
+			"or a list of \"tag:value\" ([\"origin:adaptation\", \"content:none\"]). Values of one tag match any, several tags must all match; none: no value for that tag.",
+		"anyOf": []any{
+			obj{"type": "object", "additionalProperties": obj{"anyOf": []any{
+				obj{"type": "string"}, obj{"type": "array", "items": obj{"type": "string"}},
+			}}},
+			obj{"type": "array", "items": obj{"type": "string"}},
+			obj{"type": "string"},
+		},
+	},
 }
 
 var filterNames = []string{"status", "platform", "category", "q", "owner_id", "channel"}
@@ -99,9 +113,10 @@ func Tools(c *engine.Client) []mcptool.Tool {
 		},
 		{
 			Def: &mcp.Tool{
-				Name:        Prefix + "facets",
-				Title:       "Catalog counts",
-				Description: "GET /api/software/facets: how many titles each status, platform and category has under the given filters.",
+				Name:  Prefix + "facets",
+				Title: "Catalog counts",
+				Description: "GET /api/software/facets: how many titles each status, platform, category and named tag value has under the given filters " +
+					"(tags: tag → value → count, the titles without a value under the empty key).",
 				InputSchema: mcptool.Schema(facets),
 				Annotations: mcptool.Hints(true, false, true),
 			},
@@ -115,9 +130,10 @@ func Tools(c *engine.Client) []mcptool.Tool {
 		},
 		{
 			Def: &mcp.Tool{
-				Name:        Prefix + "vocabulary",
-				Title:       "Statuses and categories",
-				Description: "GET /api/software/vocabulary: the status and category keys the catalog uses, with labels, order and counts.",
+				Name:  Prefix + "vocabulary",
+				Title: "Statuses, categories and tags",
+				Description: "GET /api/software/vocabulary: the status and category keys the catalog uses, with labels, order and counts, " +
+					"and the named tags (tags: key, label, description and values with key, label, badgeLabel, abbr, badge and count; WarpEngine 11.6).",
 				InputSchema: mcptool.Schema(obj{}),
 				Annotations: mcptool.Hints(true, false, true),
 			},
@@ -206,6 +222,92 @@ func filters(a mcptool.Args) (url.Values, error) {
 		if v != "" {
 			q.Set(name, v)
 		}
+	}
+	if a.Has("tags") {
+		tags, err := TagQuery(a["tags"])
+		if err != nil {
+			return nil, err
+		}
+		for key, values := range tags {
+			q[key] = values
+		}
+	}
+	return q, nil
+}
+
+// TagQuery turns the tags argument of catalog_search and catalog_facets into
+// the WECP tag filter: one tag[KEY]=v1,v2 parameter per tag. raw is an
+// object tag → value, where a value is a string (comma-separated values
+// allowed) or a list of strings, or a list of "tag:value" strings (also as
+// one comma-separated string, origin:adaptation,content:none). An empty
+// value means none (no value for that tag). It fails on any other shape, a
+// list item without a colon or an empty tag key.
+func TagQuery(raw json.RawMessage) (url.Values, error) {
+	values := map[string][]string{}
+	add := func(key, value string) error {
+		key = strings.TrimSpace(key)
+		if key == "" {
+			return fmt.Errorf("tags: a tag key is empty")
+		}
+		for _, v := range strings.Split(value, ",") {
+			v = strings.TrimSpace(v)
+			if v == "" {
+				v = "none"
+			}
+			values[key] = append(values[key], v)
+		}
+		return nil
+	}
+	var byKey map[string]json.RawMessage
+	var pairs []string
+	var text string
+	if json.Unmarshal(raw, &text) == nil {
+		raw, _ = json.Marshal(strings.Split(text, ","))
+	}
+	switch {
+	case json.Unmarshal(raw, &byKey) == nil:
+		for key, item := range byKey {
+			var list []string
+			if json.Unmarshal(item, &list) == nil {
+				if len(list) == 0 {
+					list = []string{""}
+				}
+				for _, v := range list {
+					if err := add(key, v); err != nil {
+						return nil, err
+					}
+				}
+				continue
+			}
+			v, err := mcptool.Scalar(item)
+			if err != nil {
+				return nil, fmt.Errorf("tags.%s: want a value or a list of values", key)
+			}
+			if err := add(key, v); err != nil {
+				return nil, err
+			}
+		}
+	case json.Unmarshal(raw, &pairs) == nil:
+		for _, pair := range pairs {
+			key, v, ok := strings.Cut(pair, ":")
+			if !ok {
+				return nil, fmt.Errorf("tags: want \"tag:value\", not %q", pair)
+			}
+			if err := add(key, v); err != nil {
+				return nil, err
+			}
+		}
+	default:
+		return nil, fmt.Errorf("tags: want an object tag → value or a list of \"tag:value\"")
+	}
+	q := url.Values{}
+	keys := make([]string, 0, len(values))
+	for key := range values {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		q.Set("tag["+key+"]", strings.Join(values[key], ","))
 	}
 	return q, nil
 }

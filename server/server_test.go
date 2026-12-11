@@ -251,3 +251,54 @@ func TestBinaryOverStdio(t *testing.T) {
 		t.Error("catalog_vocabulary missing over stdio")
 	}
 }
+
+func TestCatalogTags(t *testing.T) {
+	queries := map[string]url.Values{}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/api/service", func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, `{"engine":"warp_engine","version":"11.6.0","api":{"version":11,"catalog":{"pageSize":48,"maxPageSize":200}},"admin":null,"feeds":[]}`)
+	})
+	mux.HandleFunc("/api/software", func(w http.ResponseWriter, r *http.Request) {
+		queries[r.URL.Path] = r.URL.Query()
+		io.WriteString(w, `{"api":11,"page":1,"perPage":20,"total":1,"totalPages":1,"nextPage":null,"softwares":[
+		 {"software":{"id":1,"name":"x","title":"X","platform":"c64","status":"released","category":null,"tags":{"origin":"adaptation","content":"ai_assisted"}},
+		  "releases":[],"latestRelease":null,"webPlayableRelease":null,"totalDownloads":0}]}`)
+	})
+	mux.HandleFunc("/api/software/facets", func(w http.ResponseWriter, r *http.Request) {
+		queries[r.URL.Path] = r.URL.Query()
+		io.WriteString(w, `{"tags":{"origin":{"original":3,"":2}}}`)
+	})
+	mux.HandleFunc("/api/software/vocabulary", func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, `{"statuses":[],"categories":[],"tags":[{"key":"origin","label":"Origin","values":[{"key":"adaptation","label":"Adaptation","badgeLabel":"ADAPT","count":1}]}]}`)
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	s, err := New(context.Background(), Config{URL: srv.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cs := connect(t, s)
+
+	out, isErr := text(t, cs, "catalog_search", map[string]any{"tags": map[string]any{"origin": []string{"original", "adaptation"}, "content": ""}})
+	q := queries["/api/software"]
+	if isErr || q.Get("tag[origin]") != "original,adaptation" || q.Get("tag[content]") != "none" {
+		t.Errorf("search tags: %s, query %v", out, q)
+	}
+	if !strings.Contains(out, `"origin": "adaptation"`) || !strings.Contains(out, `"content": "ai_assisted"`) {
+		t.Errorf("summary without tags: %s", out)
+	}
+
+	out, isErr = text(t, cs, "catalog_facets", map[string]any{"tags": []string{"origin:adaptation", "content:none"}})
+	q = queries["/api/software/facets"]
+	if isErr || q.Get("tag[origin]") != "adaptation" || q.Get("tag[content]") != "none" || !strings.Contains(out, `"original"`) {
+		t.Errorf("facets tags: %s, query %v", out, q)
+	}
+
+	if out, isErr = text(t, cs, "catalog_search", map[string]any{"tags": []string{"origin"}}); !isErr || !strings.Contains(out, "tag:value") {
+		t.Errorf("a tag without a value was taken: %s", out)
+	}
+
+	if out, isErr = text(t, cs, "catalog_vocabulary", nil); isErr || !strings.Contains(out, `"badgeLabel"`) {
+		t.Errorf("vocabulary tags: %s", out)
+	}
+}

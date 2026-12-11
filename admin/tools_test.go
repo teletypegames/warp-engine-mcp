@@ -247,3 +247,32 @@ func TestTestdataIsAdminAPIv2(t *testing.T) {
 		}
 	}
 }
+
+func TestCallSendsNamedTags(t *testing.T) {
+	c, s := fake(t, 200, `{"data":{"id":27,"tags":{"origin":"adaptation"}}}`)
+	tools, _ := Tools(c, loadSpec(t), c.BaseURL+"/api/admin/v2", Options{})
+	m := byName(tools)
+
+	schema, _ := json.Marshal(m["software_update"].Def.InputSchema)
+	if !strings.Contains(string(schema), `"tags"`) {
+		t.Errorf("software_update has no tags: %s", schema)
+	}
+	res, text := call(t, m["software_update"], `{"id":27,"tags":{"origin":"adaptation","content":null}}`)
+	if res.IsError {
+		t.Fatal(text)
+	}
+	var body struct {
+		Tags map[string]*string `json:"tags"`
+	}
+	if err := json.Unmarshal(s.body, &body); err != nil || body.Tags["origin"] == nil || *body.Tags["origin"] != "adaptation" {
+		t.Errorf("body %s", s.body)
+	}
+	if v, ok := body.Tags["content"]; !ok || v != nil {
+		t.Errorf("null tag not sent: %s", s.body)
+	}
+
+	call(t, m["software_list"], `{"tag":"origin:adaptation,content:none"}`)
+	if s.query != "tag=origin%3Aadaptation%2Ccontent%3Anone" {
+		t.Errorf("list sent ? %s", s.query)
+	}
+}
