@@ -28,9 +28,10 @@
 //
 // The binaries are on the release page of the repository, built for Linux,
 // macOS and Windows on amd64 and arm64, with a SHA256SUMS file the
-// installers check. With Go at hand, the same program installs with:
+// installers check. With Go at hand, the same program installs with (its
+// ttg-go modules come from the forge, not the public Go proxy):
 //
-//	go install git.teletypegames.org/engines/warp-engine-mcp@latest
+//	GOPRIVATE=git.teletypegames.org go install git.teletypegames.org/engines/warp-engine-mcp@latest
 //
 // # Run
 //

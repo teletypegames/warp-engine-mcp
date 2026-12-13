@@ -31,7 +31,7 @@ The installer downloads the latest release binary and checks it against
 with Claude Code as `warp-engine`. For the Admin API tools, also set
 `WARP_ENGINE_TOKEN=…` (an application token with admin scopes). Without
 `WARP_ENGINE_URL` the installer only installs the binary. With Go installed:
-`go install git.teletypegames.org/engines/warp-engine-mcp@latest`.
+`GOPRIVATE=git.teletypegames.org go install git.teletypegames.org/engines/warp-engine-mcp@latest`.
 
 **Documentation:** <https://wiki.teletypegames.org/godoc/warp-engine-mcp/latest/>
 covers configuration, every tool, tokens and the packages. It is built from the

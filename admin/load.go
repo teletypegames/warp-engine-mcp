@@ -1,6 +1,8 @@
 package admin
 
 import (
+	"git.teletypegames.org/libs/ttg-go/wecp"
+
 	"context"
 	"encoding/json"
 	"errors"
@@ -44,7 +46,7 @@ type Principal struct {
 // admin_whoami with c's token. It returns [ErrOff] when svc has no admin
 // block and [ErrNoToken] when c has no token. Every URL the server hands out
 // is moved onto c's host (see [engine.Client.Rebase]).
-func Load(ctx context.Context, c *engine.Client, svc *engine.Service) (*API, error) {
+func Load(ctx context.Context, c *engine.Client, svc *wecp.Service) (*API, error) {
 	if svc == nil || svc.Admin == nil || svc.Admin.OpenAPIURL == "" {
 		return nil, ErrOff
 	}

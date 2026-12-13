@@ -5,7 +5,7 @@
 // [Tools] returns them, every name starting with [Prefix]:
 //
 //   - catalog_service: GET /api/service with its feeds in one shape whatever
-//     the WECP version, by [NormalizeService]: every feed has capabilities
+//     the WECP version, by [wecp.NormalizeService]: every feed has capabilities
 //     and version (empty and null below api 9).
 //   - catalog_search: GET /api/software, one page (page 1 and [DefaultPerPage]
 //     titles when the call does not say). By default each title is shortened
@@ -20,7 +20,7 @@
 //
 // Every answer is read as WECP api 6: an engine before WarpEngine 6.0 calls the
 // asset kind package cartridge and a title's links externalLinks, and
-// [Normalize] renames both, so the model sees one spelling whatever the
+// [wecp.Normalize] renames both, so the model sees one spelling whatever the
 // engine. The asset paths, the downloads and the query arguments do not
 // change.
 //
@@ -29,6 +29,8 @@
 // object tag → value or a list of "tag:value", which [TagQuery] turns into
 // the tag[KEY]=v1,v2 parameters of WECP api 11.
 //
-// The types here ([Catalog], [Entry], [Software], [Release], [Asset]) type only
-// the fields a summary needs; the WECP page on the wiki is the whole contract.
+// The WECP types and readers come from
+// [git.teletypegames.org/libs/ttg-go/wecp] ([wecp.Catalog], [wecp.Entry],
+// [wecp.Find]); they type only the fields a summary needs, the WECP page on
+// the wiki is the whole contract.
 package catalog

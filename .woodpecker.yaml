@@ -1,9 +1,15 @@
 # The ebitengine-ttg image has Go, jq, curl, doc2go and revive (services/teletypegames
-# ci/ebitengine-ttg.Dockerfile); a moving tag, so always pulled.
+# ci/ebitengine-ttg.Dockerfile); a moving tag, so always pulled. The ttg-go modules are
+# not on the public Go proxy: GOPRIVATE fetches them from the forge.
+variables:
+  - &goprivate git.teletypegames.org
+
 steps:
   - name: test
     image: git.teletypegames.org/build/ebitengine-ttg:latest
     pull: true
+    environment:
+      GOPRIVATE: *goprivate
     commands:
       - go version
       - go build ./...
@@ -15,6 +21,8 @@ steps:
   - name: doc-coverage
     image: git.teletypegames.org/build/ebitengine-ttg:latest
     pull: true
+    environment:
+      GOPRIVATE: *goprivate
     commands:
       - revive -config revive.toml -set_exit_status ./...
       - echo "==> every exported identifier documented"
@@ -29,6 +37,7 @@ steps:
       GITEA_TOKEN:
         from_secret: gitea_token
       CGO_ENABLED: "0"
+      GOPRIVATE: *goprivate
     commands:
       - mkdir -p dist
       - |
@@ -60,6 +69,7 @@ steps:
     environment:
       GITEA_TOKEN:
         from_secret: gitea_token
+      GOPRIVATE: *goprivate
     commands:
       - V="$${CI_COMMIT_TAG#v}"
       # an annotated tag's CI_COMMIT_SHA is the tag object, not the commit

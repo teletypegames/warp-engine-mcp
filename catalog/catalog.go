@@ -1,6 +1,8 @@
 package catalog
 
 import (
+	"git.teletypegames.org/libs/ttg-go/wecp"
+
 	"context"
 	"encoding/json"
 	"fmt"
@@ -80,7 +82,7 @@ func Tools(c *engine.Client) []mcptool.Tool {
 				if err != nil {
 					return nil, err
 				}
-				return mcptool.RawJSON(NormalizeService(Normalize(res.Body, 0))), nil
+				return mcptool.RawJSON(wecp.NormalizeService(wecp.Normalize(res.Body, 0))), nil
 			}),
 		},
 		{
@@ -206,7 +208,7 @@ func get(ctx context.Context, c *engine.Client, path string, q url.Values) (*mcp
 	if err != nil {
 		return nil, err
 	}
-	return mcptool.RawJSON(Normalize(res.Body, 0)), nil
+	return mcptool.RawJSON(wecp.Normalize(res.Body, 0)), nil
 }
 
 func filters(a mcptool.Args) (url.Values, error) {
@@ -336,15 +338,15 @@ func searchTool(ctx context.Context, c *engine.Client, a mcptool.Args) (*mcp.Cal
 	if err != nil {
 		return nil, err
 	}
-	body := Normalize(res.Body, 0)
+	body := wecp.Normalize(res.Body, 0)
 	if detail == "full" {
 		return mcptool.RawJSON(body), nil
 	}
-	var cat Catalog
+	var cat wecp.Catalog
 	if err := json.Unmarshal(body, &cat); err != nil {
 		return nil, fmt.Errorf("/api/software: %w", err)
 	}
-	return mcptool.JSON(cat.Summary()), nil
+	return mcptool.JSON(Summarize(cat)), nil
 }
 
 func softwareTool(ctx context.Context, c *engine.Client, a mcptool.Args) (*mcp.CallToolResult, error) {

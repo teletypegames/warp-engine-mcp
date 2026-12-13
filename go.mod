@@ -2,7 +2,10 @@ module git.teletypegames.org/engines/warp-engine-mcp
 
 go 1.25.0
 
-require github.com/modelcontextprotocol/go-sdk v1.8.0
+require (
+	git.teletypegames.org/libs/ttg-go/wecp v1.0.0
+	github.com/modelcontextprotocol/go-sdk v1.8.0
+)
 
 require (
 	github.com/google/jsonschema-go v0.4.3 // indirect

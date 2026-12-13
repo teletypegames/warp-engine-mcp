@@ -1,6 +1,8 @@
 package server
 
 import (
+	"git.teletypegames.org/libs/ttg-go/wecp"
+
 	"context"
 	"errors"
 	"fmt"
@@ -43,7 +45,7 @@ type Server struct {
 	// Tools are the tools it offers, catalog first.
 	Tools []mcptool.Tool
 	// Service is the descriptor the engine sent.
-	Service *engine.Service
+	Service *wecp.Service
 	// Admin is the loaded Admin API, or nil when its tools are left out.
 	Admin *admin.API
 }
@@ -107,7 +109,7 @@ func New(ctx context.Context, cfg Config) (*Server, error) {
 	return s, nil
 }
 
-func instructions(base string, svc *engine.Service, withAdmin bool) string {
+func instructions(base string, svc *wecp.Service, withAdmin bool) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "The WarpEngine server at %s (engine %s): a catalog of games and software with their releases and downloadable assets.\n\n", base, svc.Version)
 	b.WriteString("catalog_* tools read the public catalog (WECP): catalog_search to find titles, catalog_software for one title's releases and asset paths, catalog_vocabulary and catalog_platforms for the keys the filters take, catalog_download to save an asset locally, catalog_service for the engine and its public feeds (capabilities, contract versions).")

@@ -201,6 +201,17 @@ func (c *Client) Do(ctx context.Context, req Request) (*Response, error) {
 	return out, nil
 }
 
+// Fetch gets ref (see [Client.Resolve]) with query and returns the body; it
+// makes [Client] a [wecp.Fetcher], so the WECP readers go through its token
+// and host.
+func (c *Client) Fetch(ctx context.Context, ref string, query url.Values) ([]byte, error) {
+	res, err := c.Do(ctx, Request{URL: ref, Query: query})
+	if err != nil {
+		return nil, err
+	}
+	return res.Body, nil
+}
+
 // GetJSON fetches ref (see [Client.Resolve]) with query and decodes the JSON
 // answer into out.
 func (c *Client) GetJSON(ctx context.Context, ref string, query url.Values, out any) error {

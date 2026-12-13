@@ -17,7 +17,10 @@ holds the one-line installers and a link there.
   when the token can use it.
 - `engine/`: the HTTP client; the token only ever goes to the configured host
   (`Client.Rebase`).
-- `catalog/`: the WECP tools, `catalog_*`.
+- `catalog/`: the WECP tools, `catalog_*`; the WECP types, the reading of older
+  engines (`Normalize`) and the service descriptor come from the ttg-go module
+  `git.teletypegames.org/libs/ttg-go/wecp` (a change there is a new `wecp/vX.Y.Z`
+  tag, then `go get` here; `GOPRIVATE=git.teletypegames.org`).
 - `admin/`: OpenAPI → tools, scope filter, argument split (path, query, body,
   multipart from local files).
 - `mcptool/`: the shared tool type, schema builders and results.
