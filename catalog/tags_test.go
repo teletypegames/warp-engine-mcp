@@ -3,6 +3,8 @@ package catalog
 import (
 	"encoding/json"
 	"testing"
+
+	"git.teletypegames.org/engines/warp-engine-mcp/mcptool"
 )
 
 func TestTagQuery(t *testing.T) {
@@ -35,6 +37,24 @@ func TestTagQueryRefusesOtherShapes(t *testing.T) {
 	for _, raw := range []string{`["origin"]`, `[":x"]`, `42`, `{"origin":{"a":1}}`, `{"":"x"}`} {
 		if q, err := TagQuery(json.RawMessage(raw)); err == nil {
 			t.Errorf("%s was taken: %v", raw, q)
+		}
+	}
+}
+
+func TestFiltersPassTheAudienceRule(t *testing.T) {
+	a := mcptool.Args{
+		"audience": json.RawMessage(`"clients"`),
+		"allow":    json.RawMessage(`"category:game,category:tool"`),
+		"deny":     json.RawMessage(`"status:demo"`),
+	}
+	q, err := filters(a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"audience": "clients", "allow": "category:game,category:tool", "deny": "status:demo"}
+	for key, value := range want {
+		if q.Get(key) != value {
+			t.Errorf("%s = %q, want %q", key, q.Get(key), value)
 		}
 	}
 }

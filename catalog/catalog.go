@@ -32,6 +32,9 @@ var filterProps = obj{
 	"q":        mcptool.String("Text matched against the title and the name"),
 	"owner_id": mcptool.Integer("Only this publisher's titles", 1),
 	"channel":  mcptool.Enum("beta: a newer beta may be the latest release", "beta"),
+	"audience": mcptool.Enum("Only the titles this audience's rule lets through (WECP api 12; the rules are in catalog_vocabulary's audiences)", "public", "clients"),
+	"allow":    mcptool.String("A rule of its own instead of audience (WECP api 12): comma-separated \"tag:value\" entries, e.g. category:game,category:tool. Entries of one tag are alternatives, several tags must all match; none as the value: no value of the tag"),
+	"deny":     mcptool.String("Comma-separated \"tag:value\" entries that keep a title out, e.g. status:demo; with allow it makes the rule, and replaces audience"),
 	"tags": obj{
 		"description": "Named tags (WarpEngine 11.6, keys and values in catalog_vocabulary's tags): an object tag → value, " +
 			"a list of values or a comma-separated string ({\"origin\": [\"original\", \"adaptation\"], \"content\": \"none\"}), " +
@@ -46,7 +49,7 @@ var filterProps = obj{
 	},
 }
 
-var filterNames = []string{"status", "platform", "category", "q", "owner_id", "channel"}
+var filterNames = []string{"status", "platform", "category", "q", "owner_id", "channel", "audience", "allow", "deny"}
 
 // Tools returns the WECP tools for the server behind c. They need no token;
 // with one, gated titles show whether its owner may download them.

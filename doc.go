@@ -110,6 +110,20 @@
 // software_list with tag (origin:adaptation,content:none), as the engine's
 // OpenAPI document describes.
 //
+// Status and category are named tags too from WarpEngine 12 (WECP api 12), and
+// which titles go where is a rule over the tags per audience: public (the
+// public feeds) and clients (what a store lists by default). catalog_search
+// and catalog_facets take audience to see the catalog as that audience does,
+// or a rule of their own with allow and deny, comma-separated "tag:value"
+// entries that replace audience:
+//
+//	{"audience": "clients"}
+//	{"allow": "category:game,category:tool", "deny": "status:demo"}
+//
+// catalog_vocabulary lists the audiences with their rules, and the
+// storefronts a title's store links (kind store) point at. An engine before
+// 12 ignores these filters.
+//
 // catalog_service lists the engine's public feeds, the ways its catalog
 // leaves it (wecp, directory, assembly64, forks, activity_pub, a host's own
 // types). Each has a key, a type, an audience, capabilities (a subset of
