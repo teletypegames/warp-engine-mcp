@@ -120,8 +120,7 @@
 //	{"audience": "clients"}
 //	{"allow": "category:game,category:tool", "deny": "status:demo"}
 //
-// catalog_vocabulary lists the audiences with their rules, and the
-// storefronts a title's store links (kind store) point at. An engine before
+// catalog_vocabulary lists the audiences with their rules. An engine before
 // 12 ignores these filters.
 //
 // catalog_service lists the engine's public feeds, the ways its catalog
